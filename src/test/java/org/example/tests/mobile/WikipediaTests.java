@@ -26,11 +26,11 @@ public class WikipediaTests extends BaseMobileTest {
     @DataProvider(name = "searchQueries")
     public Object[][] searchQueriesProvider() {
         return new Object[][]{
-                {"Java"},
-                {"Python"},
-                {"Google"},
-                {"Selenium"},
-                {"TestNG"}
+                {"Java", "java"},
+                {"Python", "python"},
+                {"Google", "google"},
+                {"Selenium", "selenium"},
+                {"TestNG", "testng"}
         };
     }
 
@@ -142,6 +142,8 @@ public class WikipediaTests extends BaseMobileTest {
 
         // Получаем заголовки до прокрутки
         java.util.List<String> titlesBefore = homePage.getArticleTitles();
+        Assert.assertTrue(!titlesBefore.isEmpty(),
+                "На главной странице должны быть заголовки до прокрутки");
 
         // Прокручиваем страницу и ждём загрузки контента
         homePage.scrollDown();
@@ -162,7 +164,7 @@ public class WikipediaTests extends BaseMobileTest {
         java.util.List<String> titlesAfter = homePage.getArticleTitles();
 
         // Проверить что заголовки были получены после прокрутки
-        Assert.assertTrue(titlesAfter.size() > 0,
+        Assert.assertTrue(!titlesAfter.isEmpty(),
                 "Заголовки должны быть получены после прокрутки");
     }
 
@@ -339,5 +341,52 @@ public class WikipediaTests extends BaseMobileTest {
     @Test(priority = 8, enabled = true)
     public void testSearchGoogleArticle() {
         performSearchAndVerify("Google", "google");
+    }
+
+    /**
+     * Тест М9: Параметризованный поиск через DataProvider.
+     * Сценарий: Поиск по набору запросов из DataProvider -> Проверка заголовка.
+     */
+    @Test(priority = 9, enabled = true, dataProvider = "searchQueries", dataProviderClass = WikipediaTests.class)
+    public void testSearchWithDataProvider(String query, String expectedInTitle) {
+        if (!isDriverAvailable()) {
+            throw new SkipException("Appium driver не доступен. Пропуск теста.");
+        }
+
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(30));
+
+        // Ждём загрузки главного экрана
+        waitForMainScreenLoaded(wait);
+
+        // Выполняем поиск
+        WikipediaSearchPage searchPage = new WikipediaSearchPage(driver);
+        searchPage.search(query);
+
+        // Ждём появления результатов
+        wait.until(driver1 -> searchPage.areSearchResultsDisplayed());
+
+        // Открываем первую статью
+        searchPage.openFirstArticle();
+
+        // Ждём загрузки статьи
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(By.id("org.wikipedia:id/search_src_text")));
+
+        // Получаем заголовок статьи
+        String articleTitle = searchPage.getCurrentArticleTitle();
+
+        Assert.assertFalse(articleTitle.isEmpty(),
+                "Заголовок статьи не должен быть пустым для запроса '" + query + "'");
+        Assert.assertTrue(articleTitle.toLowerCase().contains(expectedInTitle),
+                "Заголовок статьи должен содержать '" + expectedInTitle + "', получено: " + articleTitle);
+
+        // Возвращаемся на главную
+        searchPage.pressBack();
+        wait.until(driver1 -> {
+            try {
+                return driver1.findElements(By.id("org.wikipedia:id/search_container_search")).size() > 0;
+            } catch (Exception e) {
+                return false;
+            }
+        });
     }
 }
