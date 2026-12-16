@@ -1,0 +1,53 @@
+package org.example.pages.web;
+
+import org.example.utils.WaitUtils;
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.support.FindBy;
+import org.openqa.selenium.support.PageFactory;
+
+import java.util.List;
+
+/**
+ * Page Object для страницы с тегами на quotes.toscrape.com.
+ */
+public class TagPage {
+
+    private final WebDriver driver;
+    private final WaitUtils waitUtils;
+
+    @FindBy(css = ".quote")
+    private List<WebElement> tagQuotes;
+
+    public TagPage(WebDriver driver) {
+        this.driver = driver;
+        this.waitUtils = new WaitUtils(driver);
+        PageFactory.initElements(driver, this);
+    }
+
+    /**
+     * Перейти по ссылке тега.
+     */
+    public TagPage clickTag(String tagName) {
+        waitUtils.waitForElementClickable(By.linkText(tagName));
+        WebElement tagLink = driver.findElement(By.linkText(tagName));
+        tagLink.click();
+        waitUtils.waitForPageLoaded();
+        return this;
+    }
+
+    /**
+     * Получить количество цитат с данным тегом.
+     */
+    public int getQuotesCount() {
+        return tagQuotes.size();
+    }
+
+    /**
+     * Проверить, что цитаты отображаются.
+     */
+    public boolean areQuotesDisplayed() {
+        return getQuotesCount() > 0;
+    }
+}
