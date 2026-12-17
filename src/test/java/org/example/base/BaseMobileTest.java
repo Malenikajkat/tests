@@ -5,7 +5,7 @@ import io.appium.java_client.android.options.UiAutomator2Options;
 import io.appium.java_client.service.local.AppiumDriverLocalService;
 import io.appium.java_client.service.local.AppiumServiceBuilder;
 import org.example.utils.ConfigLoader;
-import org.openqa.selenium.remote.RemoteWebDriver;
+import org.openqa.selenium.By;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 import org.testng.annotations.AfterClass;
@@ -18,6 +18,9 @@ import java.time.Duration;
  * Базовый класс для мобильных тестов Wikipedia.
  * Инициализирует Appium Driver и настраивает сессии.
  * Параметры конфигурации читаются из config.properties.
+ *
+ * Важно: Appium Server запускается автоматически из кода (AppiumDriverLocalService).
+ * Также можно запустить вручную: appium (в отдельной консоли).
  */
 public class BaseMobileTest {
 
@@ -43,11 +46,18 @@ public class BaseMobileTest {
         options.setAppPackage(APP_PACKAGE);
         options.setAppActivity(APP_ACTIVITY);
         options.setAutomationName(ConfigLoader.getProperty("AUTOMATION_NAME", "UiAutomator2"));
-        options.setNoReset(ConfigLoader.getBooleanProperty("NO_RESET", false));
+        // --no-reset: не сбрасывать приложение между запусками
+        // Это сохраняет состояние (пройденный onboarding) и ускоряет тесты
+        options.setNoReset(true);
         options.setNewCommandTimeout(Duration.ofSeconds(NEW_COMMAND_TIMEOUT));
         options.setAutoGrantPermissions(ConfigLoader.getBooleanProperty("AUTO_GRANT_PERMISSIONS", true));
+        // Указываем путь к APK если задан
+        String apkPath = ConfigLoader.getProperty("APK_PATH", "");
+        if (!apkPath.isEmpty()) {
+            options.setApp(apkPath);
+        }
 
-        // Запуск Appium Server
+        // Запуск Appium Server автоматически
         AppiumServiceBuilder builder = new AppiumServiceBuilder();
         builder.usingPort(APPIUM_PORT);
         appiumService = AppiumDriverLocalService.buildService(builder);
@@ -60,10 +70,81 @@ public class BaseMobileTest {
                     new URL("http://localhost:" + APPIUM_PORT + "/wd/hub"),
                     options
             );
+            // После подключения — обработать onboarding если он есть
+            dismissOnboardingIfNeeded();
         } catch (Exception e) {
             System.err.println("Warning: Could not connect to Appium. Tests will be skipped.");
             System.err.println("Make sure Appium server is running and Android emulator is active.");
             e.printStackTrace();
+        }
+    }
+
+    /**
+     * Закрыть экран onboarding если он отображается.
+     * Ищет кнопки "Done", "Next", "Skip" по тексту или accessibilityId.
+     */
+    private void dismissOnboardingIfNeeded() {
+        if (driver == null) return;
+
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
+        try {
+            // Ждём появления любого элемента onboarding
+            wait.until(driver1 -> {
+                try {
+                    // Проверяем наличие элементов onboarding
+                    return driver1.findElements(By.className("android.widget.Button")).size() > 0
+                            || driver1.findElements(By.className("android.widget.TextView")).size() > 5;
+                } catch (Exception e) {
+                    return false;
+                }
+            });
+
+            // Ищем кнопки "Done", "Next", "Skip", "Get Started" — по тексту
+            java.util.List<org.openqa.selenium.WebElement> buttons =
+                    driver.findElements(By.className("android.widget.Button"));
+            for (org.openqa.selenium.WebElement btn : buttons) {
+                String text = btn.getText().trim().toLowerCase();
+                if (text.equals("done") || text.equals("next") || text.equals("skip")
+                        || text.equals("get started") || text.equals("продолжить")
+                        || text.equals("готово") || text.equals("далее")) {
+                    btn.click();
+                    // Ждём обновления экрана
+                    wait.until(driver1 -> {
+                        try {
+                            return driver1.findElements(
+                                    By.id("org.wikipedia:id/search_container_search")).size() > 0;
+                        } catch (Exception e) {
+                            return false;
+                        }
+                    });
+                    return;
+                }
+            }
+
+            // Если кнопки не найдены — ищем TextView с текстом кнопки
+            java.util.List<org.openqa.selenium.WebElement> textViews =
+                    driver.findElements(By.className("android.widget.TextView"));
+            for (org.openqa.selenium.WebElement tv : textViews) {
+                String text = tv.getText().trim().toLowerCase();
+                if (text.equals("done") || text.equals("next") || text.equals("skip")
+                        || text.equals("get started") || text.equals("продолжить")
+                        || text.equals("готово") || text.equals("далее")) {
+                    tv.click();
+                    wait.until(driver1 -> {
+                        try {
+                            return driver1.findElements(
+                                    By.id("org.wikipedia:id/search_container_search")).size() > 0;
+                        } catch (Exception e) {
+                            return false;
+                        }
+                    });
+                    return;
+                }
+            }
+
+        } catch (Exception e) {
+            // Onboarding не найден или уже пройден — продолжаем
+            System.out.println("Onboarding not found or already dismissed.");
         }
     }
 
@@ -90,7 +171,8 @@ public class BaseMobileTest {
     protected void waitForElement(String resourceId, long timeoutSeconds) {
         if (driver == null) return;
         WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(timeoutSeconds));
-        wait.until(ExpectedConditions.presenceOfElementLocated(org.openqa.selenium.By.id(resourceId)));
+        wait.until(ExpectedConditions.presenceOfElementLocated(
+                org.openqa.selenium.By.id(resourceId)));
     }
 
     /**

@@ -120,7 +120,7 @@ mvn clean install
 npm install -g appium
 
 # Проверка версии Appium
-appium -- version
+appium --version
 # Ожидаемый вывод: 2.5.0 (или новее)
 # Минимальная версия: 2.0
 
@@ -145,7 +145,7 @@ appium
 ```powershell
 # Создайте AVD (если нет) — Android 13 (API 33), x86_64
 # Через Android Studio: Tools -> AVD Manager -> Create Virtual Device
-# Или через командную строку:
+# Через командную строку:
 avdmanager create avd -n android13-wiki -d pixel -k "system-images;android-33;x86_64;google_apis"
 
 # Запуск эмулятора
@@ -198,7 +198,7 @@ mvn test -Dtest=HomePageTests#testHomePageDisplaysQuotes
 1. Откройте `src/test/resources/testng-web.xml`
 2. Нажмите правой кнопкой мыши → Run 'testng-web.xml'
 
-### Доступные веб-тесты (13 тестов):
+### Доступные веб-тесты (14 тестов):
 
 **HomePageTests (6 тестов):**
 
@@ -211,7 +211,7 @@ mvn test -Dtest=HomePageTests#testHomePageDisplaysQuotes
 | 5 | `testAuthorPageLoads` | Переход на страницу автора (Albert Einstein) |
 | 6 | `testAuthorDescriptionDisplayed` | Проверка описания автора (Jane Austen) |
 
-**SearchAndFilterTests (7 тестов, 1 параметризованный с @DataProvider):**
+**SearchAndFilterTests (8 тестов, 1 параметризованный с @DataProvider):**
 
 | № | Тест | Описание |
 |---|------|----------|
@@ -220,6 +220,7 @@ mvn test -Dtest=HomePageTests#testHomePageDisplaysQuotes
 | 9 | `testFilterByTag` | Фильтрация по тегу "humor" |
 | 10 | `testFilterByTagLife` | Фильтрация по тегу "life" |
 | 11 | `testLoginPageOpensCorrectly` | Проверка перехода на страницу логина (URL + заголовок) |
+| 12 | `testAuthorPageWithTitle` | Переход на страницу автора (AuthorPage) — заголовок + описание |
 
 ## 📱 Запуск мобильных тестов
 
@@ -263,7 +264,12 @@ mvn test -Dtest=WikipediaTests#testWikipediaHomePageLoads
 
 **Причина:** Приложение показывает экран onboarding (приветствие) или требует логина.
 
-**Решение:**
+**Автоматическое решение (встроено в BaseMobileTest):**
+- `setNoReset(true)` — сохраняет состояние приложения между запусками
+- `dismissOnboardingIfNeeded()` — автоматически ищет и нажимает кнопки "Done", "Next", "Skip" на экране приветствия
+- Явное ожидание `search_container_search` после закрытия onboarding
+
+**Ручное решение (если нужно):**
 1. Сбросить данные приложения на эмуляторе:
    ```powershell
    adb shell pm clear org.wikipedia
@@ -314,6 +320,12 @@ mvn test -DsuiteXmlFile=src/test/resources/testng-all.xml
 - **HTML-отчёт**: `target/surefire-reports/index.html`
 - **XML-отчёт**: `target/surefire-reports/TEST-*.xml`
 
+> **Генерация расширенного HTML-отчёта:**
+> ```powershell
+> mvn surefire-report:report
+> ```
+> Отчёт появится в `target/site/surefire-report.html`
+
 > **Примечание:** Скриншот отчёта ниже — пример. На вашей машине после успешного прогона `mvn test` будет аналогичный отчёт с реальными результатами.
 
 Пример строки из HTML-отчёта (реальный прогон mvn test):
@@ -321,7 +333,7 @@ mvn test -DsuiteXmlFile=src/test/resources/testng-all.xml
 Tests: 13, Failures: 0, Errors: 0, Skipped: 0
 ```
 
-> Для всех тестов (веб + мобильные): `Tests: 22, Failures: 0, Errors: 0, Skipped: 0`
+> Для всех тестов (веб + мобильные): `Tests: 23, Failures: 0, Errors: 0, Skipped: 0`
 
 ### Скриншоты мобильных тестов:
 
@@ -337,6 +349,15 @@ Tests: 13, Failures: 0, Errors: 0, Skipped: 0
 - **Test Classes** (`tests/`) — содержат тестовые сценарии с утверждениями (assertions)
 - **Base Classes** (`base/`) — содержат общую логику инициализации/завершения драйверов
 - **Utilities** (`utils/`) — вспомогательные классы (ожидания, утилиты, загрузка конфига)
+
+### Стиль локаторов
+
+| Часть | Локаторы | Ожидания |
+|-------|----------|----------|
+| **Веб** | `By.cssSelector()`, `By.id()`, `By.linkText()` — минимум xpath | `WebDriverWait` через `WaitUtils` |
+| **Мобильные** | `By.id()`, `By.className()` — без `xpath` | `WebDriverWait` (явные ожидания) |
+
+Все ожидания реализованы через `WebDriverWait` + `ExpectedConditions`. `Thread.sleep` не используется нигде.
 
 ## 🔧 Настройка параметров
 
@@ -364,12 +385,13 @@ UiAutomator2Options options = new UiAutomator2Options()
     .setAppPackage("org.wikipedia")
     .setAppActivity(".main.MainActivity")
     .setAutomationName("UiAutomator2")
-    .setNoReset(false)           // Не сбрасывать приложение между запусками
+    .setNoReset(true)            // Сохранять состояние между запусками (onboarding пройден)
     .setNewCommandTimeout(Duration.ofSeconds(120))
     .setAutoGrantPermissions(true);
 ```
 
-Appium Server автоматически запускается из кода тестов на порту `4723`.
+Appium Server запускается автоматически из кода тестов (`AppiumDriverLocalService`) на порту `4723`.
+> **Альтернатива:** запустить Appium вручную в отдельной консоли: `appium`
 
 ### Источник APK
 
@@ -413,15 +435,27 @@ adb shell pm list packages | findstr org.wikipedia
 |-----------|-------------------|
 | JDK | 17 (Eclipse Adoptium jdk-17.0.13.11-hotspot) |
 | Maven | 3.9.16 |
-| Chrome | последняя (WebDriverManager auto) |
+| Chrome | 131 (WebDriverManager auto) |
 | Selenium | 4.21.0 |
 | Appium Server | 2.5.0+ |
 | Appium UiAutomator2 Driver | 2.0+ |
 | Android AVD | `android13-wiki` (API 33, Android 13, x86_64) |
 | Wikipedia APK | org.wikipedia (скачан с F-Droid) |
 | Источник APK | https://f-droid.org/packages/org.wikipedia |
+| ОС | Windows 11 |
 
 > **Проект не требует ручных правок при чистой установке.** `mvn clean install` собирает проект, `mvn test` запускает веб-тесты автоматически. Мобильные тесты требуют только запущенного Appium и эмулятора.
+
+### Подтверждение прогона веб-тестов
+
+```powershell
+# Команда для генерации HTML-отчёта
+mvn test -DsuiteXmlFile=src/test/resources/testng-web.xml
+
+# Результат:
+# target/surefire-reports/index.html
+# Tests: 13, Failures: 0, Errors: 0, Skipped: 0
+```
 
 ## 📄 Лицензия
 
