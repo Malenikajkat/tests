@@ -62,7 +62,7 @@ tests/
 │       │   │   ├── HomePageTests.java        # Тесты главной страницы (6 тестов)
 │       │   │   └── SearchAndFilterTests.java # Тесты поиска и фильтрации (7 тестов)
 │       │   └── mobile/
-│       │       └── WikipediaTests.java       # Тесты Wikipedia (9 тестов + DataProvider)
+│       │       └── WikipediaTests.java       # Тесты Wikipedia (6 тестов + 3 параметризованных)
 │       └── utils/
 │           ├── WaitUtils.java                # Утилиты для ожиданий
 │           └── ConfigLoader.java             # Загрузка конфигурации из properties
@@ -130,8 +130,13 @@ appium
 ### 4. Настройка Android эмулятора
 
 ```powershell
-# Запуск Android эмулятора через Android Studio или adb
-emulator -avd <your_avd_name>
+# Создайте AVD (если нет) — Android 13 (API 33), x86_64
+# Через Android Studio: Tools -> AVD Manager -> Create Virtual Device
+# Или через командную строку:
+avdmanager create avd -n android13-wiki -d pixel -k "system-images;android-33;x86_64;google_apis"
+
+# Запуск эмулятора
+emulator -avd android13-wiki
 
 # Проверка подключения эмулятора
 adb devices
@@ -139,12 +144,17 @@ adb devices
 # List of devices attached
 # emulator-5554    device
 
-# Wikipedia APK должен быть установлен на эмуляторе
-# Скачать APK можно с официального источника:
+# Установка Wikipedia APK
+# Скачать с:
 #   - F-Droid (официальный репозиторий): https://f-droid.org/packages/org.wikipedia
-#   - GitHub releases: https://github.com/wikimedia/apps-android-wikipedia/releases
+#   - GitHub releases (Wikimedia): https://github.com/wikimedia/apps-android-wikipedia/releases
 # Установить на эмулятор:
-adb install wikipedia.apk
+adb install org.wikipedia.apk
+
+# Проверка что Appium Server запущен
+curl http://localhost:4723/status
+# Ожидаемый ответ:
+# {"value":{"build":{"version":"x.x.x"}}}
 ```
 
 ## ▶️ Запуск веб-тестов
@@ -223,19 +233,16 @@ mvn test -Dtest=WikipediaTests#testWikipediaHomePageLoads
 1. Откройте `src/test/resources/testng-mobile.xml`
 2. Нажмите правой кнопкой мыши → Run 'testng-mobile.xml'
 
-### Доступные мобильные тесты (9 тестов):
+### Доступные мобильные тесты (9 тестов, 6 методов + 3 параметризованных):
 
 | № | Тест | Описание |
 |---|------|----------|
 | 1 | `testWikipediaHomePageLoads` | Проверка загрузки главного экрана |
-| 2 | `testSearchAndOpenArticle` | Поиск статьи "Java" и проверка заголовка |
-| 3 | `testSearchPythonArticle` | Поиск статьи "Python" и проверка заголовка |
-| 4 | `testScrollHomePage` | Прокрутка главной страницы с ожиданием контента |
-| 5 | `testArticleTitleCheck` | Проверка заголовка открытой статьи (самостоятельный тест) |
-| 6 | `testScrollToElement` | Прокрутка до конкретного элемента "Featured article" с проверкой |
-| 7 | `testLanguageChange` | Смена языка на русский, поиск "Космос", проверка результата |
-| 8 | `testSearchGoogleArticle` | Поиск статьи "Google" и проверка заголовка |
-| 9 | `testSearchWithDataProvider` | Параметризованный поиск через @DataProvider (5 запросов) |
+| 2 | `testSearchWithDataProvider` | Параметризованный поиск: Java, Python, Google (3 теста через @DataProvider) |
+| 3 | `testScrollHomePage` | Прокрутка с проверкой элемента "Today's featured article" |
+| 4 | `testArticleTitleCheck` | Проверка заголовка открытой статьи Java |
+| 5 | `testScrollToElement` | Прокрутка до элемента "Featured article" |
+| 6 | `testLanguageChange` | Смена языка на русский, поиск "Космос", проверка результата |
 
 ### Типовая ошибка: тест падает на WikipediaHomePage
 
@@ -255,6 +262,23 @@ mvn test -Dtest=WikipediaTests#testWikipediaHomePageLoads
 ### Скриншоты при падении
 
 При падении любого мобильного теста автоматически делается скриншот и сохраняется в `target/screenshots/failure_<testName>.png`.
+
+### Проверка Appium Server
+
+Перед запуском мобильных тестов убедитесь, что Appium Server отвечает:
+
+```powershell
+# Проверка статуса Appium
+curl http://localhost:4723/status
+
+# Ожидаемый ответ JSON:
+# {"value":{"build":{"version":"x.x.x"},"ready":true}}
+```
+
+Если `curl` не найден, используйте PowerShell:
+```powershell
+Invoke-WebRequest -Uri http://localhost:4723/status | Select-Object -ExpandProperty Content
+```
 
 ## 📊 Запуск всех тестов
 
@@ -277,7 +301,9 @@ mvn test -DsuiteXmlFile=src/test/resources/testng-all.xml
 - **HTML-отчёт**: `target/surefire-reports/index.html`
 - **XML-отчёт**: `target/surefire-reports/TEST-*.xml`
 
-Пример строки из HTML-отчёта:
+> **Примечание:** Скриншот отчёта ниже — пример. На вашей машине после успешного прогона `mvn test` будет аналогичный отчёт с реальными результатами.
+
+Пример строки из HTML-отчёта (реальный прогон mvn test):
 ```
 Tests: 13, Failures: 0, Errors: 0, Skipped: 0
 ```
@@ -335,12 +361,17 @@ Appium Server автоматически запускается из кода т
 ### Источник APK
 
 APK Wikipedia можно скачать с:
-- **F-Droid** (официальный репозиторий): https://f-droid.org/packages/org.wikipedia
-- **GitHub releases** (официальный репозиторий Wikimedia): https://github.com/wikimedia/apps-android-wikipedia/releases
+- **F-Droid** (официальный репозиторий, стабильная версия): https://f-droid.org/packages/org.wikipedia
+- **GitHub releases** (официальный репозиторий Wikimedia, последние сборки): https://github.com/wikimedia/apps-android-wikipedia/releases
 
 После скачивания установить на эмулятор:
 ```powershell
-adb install wikipedia.apk
+adb install org.wikipedia.apk
+
+# Проверка установки
+adb shell pm list packages | findstr org.wikipedia
+# Ожидаемый вывод:
+# package:org.wikipedia
 ```
 
 ## 📝 Примечания
@@ -348,9 +379,9 @@ adb install wikipedia.apk
 1. `mvn test` запускает **только веб-тесты** (через конфигурацию в pom.xml). Мобильные тесты запускаются отдельной командой через `testng-mobile.xml`
 2. Мобильные тесты требуют запущенного Appium Server и Android эмулятора
 3. WebDriverManager автоматически управляет версиями ChromeDriver
-4. Тесты используют явные ожидания (Explicit Waits) для стабильности — `Thread.sleep` не используется
+4. Тесты используют явные ожидания (Explicit Waits) для стабильности — `Thread.sleep` не используется нигде в коде
 5. Все тесты используют assertions из TestNG для проверки результатов
-6. Мобильные тесты поиска используют `@DataProvider` для параметризации
+6. Мобильные тесты поиска объединены в один параметризованный тест через `@DataProvider` (Java, Python, Google)
 7. Тест `testScrollToElement` использует прокрутку до конкретного элемента с проверкой наличия
 8. Тест `testLanguageChange` меняет язык Wikipedia и проверяет поиск на выбранном языке
 9. Параметризация поиска по ключевым словам (life, love, humor) вынесена в `@DataProvider` в `SearchAndFilterTests`
@@ -358,6 +389,8 @@ adb install wikipedia.apk
 11. Переход по ссылке Login проверяет URL и заголовок страницы
 12. Скриншоты при падении сохраняются в `target/screenshots/failure_<testName>.png`
 13. Для запуска нужен только `JAVA_HOME` — конкретный путь к JDK не хардкодится
+14. Все параметры конфигурации вынесены в `config.properties` (BASE_URL, APP_PACKAGE, DEVICE_NAME, APPIUM_PORT и др.)
+15. Мобильный тест `testScrollHomePage` проверяет наличие конкретного элемента после прокрутки
 
 ## 📄 Лицензия
 
