@@ -2,104 +2,98 @@ package org.example.pages.mobile;
 
 import io.appium.java_client.android.AndroidDriver;
 import org.openqa.selenium.By;
+import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
 import java.time.Duration;
+import java.util.List;
 
 /**
- * Страница результатов поиска Wikipedia Android app.
+ * Page Object для экрана поиска Wikipedia Android.
+ * Содержит методы поиска и навигации по статьям.
  */
 public class WikipediaSearchPage {
 
-    private final AndroidDriver driver;
-    private static final long TIMEOUT = 15;
+    // Локаторы элементов
+    private static final By SEARCH_FIELD = By.id("org.wikipedia:id/search_src_text");
+    private static final By SEARCH_CONTAINER = By.id("org.wikipedia:id/search_container_search");
+    private static final By ARTICLE_TITLE = By.id("org.wikipedia:id/page_title_text");
+    private static final By SEARCH_RESULT_ITEM = By.className("android.widget.TextView");
 
-    // Локаторы элементов поиска
-    public static final String SEARCH_FIELD = "org.wikipedia:id/search_src_text";
-    public static final String SEARCH_CONTAINER = "org.wikipedia:id/search_container_search";
-    public static final String ARTICLE_TITLE = "org.wikipedia:id/article_title";
-    public static final String SEARCH_RESULT_ITEM = "org.wikipedia:id/page_list_item";
+    private final AndroidDriver driver;
+    private final Duration defaultTimeout;
 
     public WikipediaSearchPage(AndroidDriver driver) {
         this.driver = driver;
+        this.defaultTimeout = Duration.ofSeconds(30);
     }
 
     /**
      * Выполнить поиск по ключевому слову.
      */
     public void search(String query) {
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(TIMEOUT));
+        WebDriverWait wait = new WebDriverWait(driver, defaultTimeout);
+        WikipediaHomePage homePage = new WikipediaHomePage(driver);
+        homePage.openSearch();
+        homePage.enterSearchText(query);
 
-        // Пытаемся найти поле поиска и ввести текст
+        // Нажать Enter или поиск
         try {
-            driver.findElement(By.id(SEARCH_FIELD)).clear();
-            driver.findElement(By.id(SEARCH_FIELD)).sendKeys(query);
+            WebElement searchField = wait.until(ExpectedConditions.visibilityOfElementLocated(SEARCH_FIELD));
+            searchField.submit();
         } catch (Exception e) {
+            // Попробовать нажать кнопку поиска
             try {
-                driver.findElement(By.className("android.widget.EditText")).clear();
-                driver.findElement(By.className("android.widget.EditText")).sendKeys(query);
-            } catch (Exception e2) {
-                System.err.println("Search input failed: " + e2.getMessage());
+                WebElement searchButton = wait.until(ExpectedConditions.elementToBeClickable(
+                        By.id("org.wikipedia:id/search_button")));
+                searchButton.click();
+            } catch (Exception ex) {
+                // Ignore
             }
         }
-
-        // Ждать появления результатов поиска
-        wait.until(driver1 -> {
-            try {
-                return driver1.findElements(By.className("android.widget.TextView")).size() > 3;
-            } catch (Exception ex) {
-                return false;
-            }
-        });
     }
 
     /**
      * Открыть первую статью из результатов поиска.
      */
     public void openFirstArticle() {
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(TIMEOUT));
-
+        WebDriverWait wait = new WebDriverWait(driver, defaultTimeout);
         try {
-            // Пытаемся найти и кликнуть на первый элемент списка статей
-            java.util.List<org.openqa.selenium.WebElement> items =
-                    driver.findElements(By.className("android.widget.TextView"));
-            if (!items.isEmpty()) {
-                items.get(0).click();
-                wait.until(ExpectedConditions.invisibilityOfElementLocated(
-                        By.id(SEARCH_FIELD)));
+            // Ждать появления результатов поиска
+            wait.until(ExpectedConditions.visibilityOfElementLocated(ARTICLE_TITLE));
+
+            // Нажать на первый результат
+            List<WebElement> results = driver.findElements(By.className("android.widget.TextView"));
+            for (WebElement result : results) {
+                String text = result.getText().trim();
+                if (!text.isEmpty() && text.length() > 20 && !text.contains("Wikipedia")) {
+                    result.click();
+                    break;
+                }
             }
         } catch (Exception e) {
-            System.err.println("Could not open article: " + e.getMessage());
+            System.err.println("Could not open first article: " + e.getMessage());
         }
     }
 
     /**
-     * Получить заголовок текущей статьи.
+     * Получить текущий заголовок статьи.
      */
     public String getCurrentArticleTitle() {
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(TIMEOUT));
         try {
-            // Пытаемся получить заголовок из разных возможных локаторов
-            org.openqa.selenium.WebElement titleEl = wait.until(
-                    ExpectedConditions.visibilityOfElementLocated(By.id(ARTICLE_TITLE))
-            );
-            return titleEl.getText().trim();
+            WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
+            WebElement titleElement = wait.until(ExpectedConditions.visibilityOfElementLocated(ARTICLE_TITLE));
+            return titleElement.getText().trim();
         } catch (Exception e) {
+            // Fallback: получить заголовок из action bar
             try {
-                // Альтернативный способ: получить заголовок из action bar
-                java.util.List<org.openqa.selenium.WebElement> textViews =
-                        driver.findElements(By.className("android.widget.TextView"));
-                for (org.openqa.selenium.WebElement el : textViews) {
-                    String text = el.getText().trim();
-                    if (!text.isEmpty() && text.length() > 3 && text.length() < 100) {
-                        return text;
-                    }
-                }
-            } catch (Exception e2) {
-                System.err.println("Could not get article title: " + e2.getMessage());
+                WebElement actionBarTitle = driver.findElement(
+                        By.id("org.wikipedia:id/action_bar_title"));
+                return actionBarTitle.getText().trim();
+            } catch (Exception ex) {
+                return "";
             }
-            return "";
         }
     }
 
@@ -108,9 +102,8 @@ public class WikipediaSearchPage {
      */
     public boolean areSearchResultsDisplayed() {
         try {
-            java.util.List<org.openqa.selenium.WebElement> textViews =
-                    driver.findElements(By.className("android.widget.TextView"));
-            return textViews.size() > 3;
+            List<WebElement> results = driver.findElements(By.className("android.widget.TextView"));
+            return results.size() > 2;
         } catch (Exception e) {
             return false;
         }

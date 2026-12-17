@@ -14,6 +14,7 @@ import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import java.time.Duration;
+import java.util.List;
 
 /**
  * Тесты для Android-приложения Wikipedia.
@@ -41,15 +42,15 @@ public class WikipediaTests extends BaseMobileTest {
         // Возвращаемся на главный экран после каждого теста
         if (isDriverAvailable()) {
             try {
-                WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
                 for (int i = 0; i < 5; i++) {
                     try {
                         driver.findElement(By.id("org.wikipedia:id/search_container_search"));
-                        break; // Главный экран найден
+                        break;
                     } catch (Exception e) {
                         driver.navigate().back();
-                        wait.until(ExpectedConditions.visibilityOfElementLocated(
-                                By.id("org.wikipedia:id/search_container_search")));
+                        new WebDriverWait(driver, Duration.ofSeconds(15)).until(
+                                ExpectedConditions.visibilityOfElementLocated(
+                                        By.id("org.wikipedia:id/search_container_search")));
                     }
                 }
             } catch (Exception e) {
@@ -77,20 +78,12 @@ public class WikipediaTests extends BaseMobileTest {
      */
     @Test(priority = 1, enabled = true)
     public void testWikipediaHomePageLoads() {
-        if (!isDriverAvailable()) {
-            throw new SkipException("Appium driver не доступен. Пропуск теста. "
-                    + "Убедитесь что Appium сервер запущен и эмулятор Android активен.");
-        }
+        ensureDriverAvailable();
 
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(30));
-
-        wait.until(driver1 -> {
-            try {
-                return driver1.findElements(By.className("android.widget.TextView")).size() > 3;
-            } catch (Exception e) {
-                return false;
-            }
-        });
+        WebDriverWait wait = createDefaultWait();
+        wait.until(driver1 ->
+                driver1.findElements(By.className("android.widget.TextView")).size() > 3
+        );
 
         WikipediaHomePage homePage = new WikipediaHomePage(driver);
         boolean isLoaded = homePage.isHomePageLoaded();
@@ -108,17 +101,14 @@ public class WikipediaTests extends BaseMobileTest {
     @Test(priority = 2, enabled = true,
             dataProvider = "searchQueries", dataProviderClass = WikipediaTests.class)
     public void testSearchWithDataProvider(String query, String expectedInTitle) {
-        if (!isDriverAvailable()) {
-            throw new SkipException("Appium driver не доступен. Пропуск теста.");
-        }
+        ensureDriverAvailable();
 
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(30));
-
-        waitForMainScreenLoaded(wait);
+        waitForMainScreenLoaded();
 
         WikipediaSearchPage searchPage = new WikipediaSearchPage(driver);
         searchPage.search(query);
 
+        WebDriverWait wait = createDefaultWait();
         wait.until(driver1 -> searchPage.areSearchResultsDisplayed());
 
         searchPage.openFirstArticle();
@@ -136,14 +126,9 @@ public class WikipediaTests extends BaseMobileTest {
 
         // Возвращаемся на главную
         searchPage.pressBack();
-        wait.until(driver1 -> {
-            try {
-                return driver1.findElements(
-                        By.id("org.wikipedia:id/search_container_search")).size() > 0;
-            } catch (Exception e) {
-                return false;
-            }
-        });
+        wait.until(driver1 ->
+                driver1.findElements(By.id("org.wikipedia:id/search_container_search")).size() > 0
+        );
     }
 
     /**
@@ -152,26 +137,18 @@ public class WikipediaTests extends BaseMobileTest {
      */
     @Test(priority = 3, enabled = true)
     public void testScrollHomePage() {
-        if (!isDriverAvailable()) {
-            throw new SkipException("Appium driver не доступен. Пропуск теста.");
-        }
+        ensureDriverAvailable();
 
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(30));
-
-        // Ждём загрузки
-        wait.until(driver1 -> {
-            try {
-                return driver1.findElements(By.className("android.widget.TextView")).size() > 3;
-            } catch (Exception e) {
-                return false;
-            }
-        });
+        WebDriverWait wait = createDefaultWait();
+        wait.until(driver1 ->
+                driver1.findElements(By.className("android.widget.TextView")).size() > 3
+        );
 
         WikipediaHomePage homePage = new WikipediaHomePage(driver);
 
         // Получаем заголовки до прокрутки
-        java.util.List<String> titlesBefore = homePage.getArticleTitles();
-        Assert.assertTrue(!titlesBefore.isEmpty(),
+        List<String> titlesBefore = homePage.getArticleTitles();
+        Assert.assertTrue(titlesBefore.size() > 0,
                 "На главной странице должны быть заголовки до прокрутки");
 
         // Прокручиваем и проверяем наличие конкретного элемента
@@ -188,8 +165,8 @@ public class WikipediaTests extends BaseMobileTest {
         homePage.scrollDown();
 
         // Получаем заголовки после прокрутки и проверяем что они не пустые
-        java.util.List<String> titlesAfter = homePage.getArticleTitles();
-        Assert.assertTrue(!titlesAfter.isEmpty(),
+        List<String> titlesAfter = homePage.getArticleTitles();
+        Assert.assertTrue(titlesAfter.size() > 0,
                 "Заголовки должны быть получены после прокрутки");
         Assert.assertTrue(titlesAfter.size() >= titlesBefore.size(),
                 "После прокрутки должно быть не меньше заголовков, чем до");
@@ -201,17 +178,14 @@ public class WikipediaTests extends BaseMobileTest {
      */
     @Test(priority = 4, enabled = true)
     public void testArticleTitleCheck() {
-        if (!isDriverAvailable()) {
-            throw new SkipException("Appium driver не доступен. Пропуск теста.");
-        }
+        ensureDriverAvailable();
 
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(30));
-
-        waitForMainScreenLoaded(wait);
+        waitForMainScreenLoaded();
 
         WikipediaSearchPage searchPage = new WikipediaSearchPage(driver);
         searchPage.search("Java");
 
+        WebDriverWait wait = createDefaultWait();
         wait.until(driver1 -> searchPage.areSearchResultsDisplayed());
 
         searchPage.openFirstArticle();
@@ -235,13 +209,9 @@ public class WikipediaTests extends BaseMobileTest {
      */
     @Test(priority = 5, enabled = true)
     public void testScrollToElement() {
-        if (!isDriverAvailable()) {
-            throw new SkipException("Appium driver не доступен. Пропуск теста.");
-        }
+        ensureDriverAvailable();
 
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(30));
-
-        waitForMainScreenLoaded(wait);
+        waitForMainScreenLoaded();
 
         WikipediaHomePage homePage = new WikipediaHomePage(driver);
 
@@ -257,13 +227,9 @@ public class WikipediaTests extends BaseMobileTest {
      */
     @Test(priority = 6, enabled = true)
     public void testLanguageChange() {
-        if (!isDriverAvailable()) {
-            throw new SkipException("Appium driver не доступен. Пропуск теста.");
-        }
+        ensureDriverAvailable();
 
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(30));
-
-        waitForMainScreenLoaded(wait);
+        waitForMainScreenLoaded();
 
         WikipediaHomePage homePage = new WikipediaHomePage(driver);
 
@@ -273,6 +239,7 @@ public class WikipediaTests extends BaseMobileTest {
             homePage.openLanguageSettings();
             homePage.selectLanguage("Русский");
 
+            WebDriverWait wait = createDefaultWait();
             wait.until(ExpectedConditions.visibilityOfElementLocated(
                     By.id("org.wikipedia:id/search_container_search")));
 
@@ -296,6 +263,7 @@ public class WikipediaTests extends BaseMobileTest {
             try {
                 homePage.openLanguageSettings();
                 homePage.selectLanguage(originalLanguage);
+                WebDriverWait wait = createDefaultWait();
                 wait.until(ExpectedConditions.visibilityOfElementLocated(
                         By.id("org.wikipedia:id/search_container_search")));
             } catch (Exception e) {
@@ -309,9 +277,8 @@ public class WikipediaTests extends BaseMobileTest {
      */
     private String detectCurrentLanguage() {
         try {
-            java.util.List<org.openqa.selenium.WebElement> textViews =
-                    driver.findElements(By.className("android.widget.TextView"));
-            for (org.openqa.selenium.WebElement el : textViews) {
+            List<WebElement> textViews = driver.findElements(By.className("android.widget.TextView"));
+            for (WebElement el : textViews) {
                 String text = el.getText().trim();
                 if (text.contains("Wikipedia") || text.length() > 10) {
                     if (text.matches(".*[\\u0400-\\u04FF].*")) {
@@ -323,19 +290,5 @@ public class WikipediaTests extends BaseMobileTest {
             System.err.println("Could not detect language: " + e.getMessage());
         }
         return "English";
-    }
-
-    /**
-     * Ожидание загрузки главного экрана Wikipedia.
-     */
-    private void waitForMainScreenLoaded(WebDriverWait wait) {
-        wait.until(driver1 -> {
-            try {
-                return driver1.findElements(By.id("org.wikipedia:id/search_container_search")).size() > 0
-                        || driver1.findElements(By.className("android.widget.TextView")).size() > 5;
-            } catch (Exception e) {
-                return false;
-            }
-        });
     }
 }

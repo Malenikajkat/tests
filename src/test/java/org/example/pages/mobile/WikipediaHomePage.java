@@ -2,309 +2,243 @@ package org.example.pages.mobile;
 
 import io.appium.java_client.android.AndroidDriver;
 import org.openqa.selenium.By;
+import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
 import java.time.Duration;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.List;
 
 /**
- * Страница главного экрана Wikipedia Android app.
- * Использует id/accessibilityId локаторы вместо xpath для стабильности.
+ * Page Object для главного экрана Wikipedia Android.
+ * Содержит методы взаимодействия с главным экраном: поиск, прокрутка, смена языка.
  */
 public class WikipediaHomePage {
 
-    private final AndroidDriver driver;
-    private static final long TIMEOUT = 15;
+    // Локаторы элементов — используются By.id() / By.className() для стабильности
+    private static final By SEARCH_CONTAINER = By.id("org.wikipedia:id/search_container_search");
+    private static final By SEARCH_FIELD = By.id("org.wikipedia:id/search_src_text");
+    private static final By SEARCH_ICON = By.id("org.wikipedia:id/search_button");
+    private static final By MENU_BUTTON = By.id("org.wikipedia:id/menu_clear_focus");
+    private static final By SETTINGS_TEXT = By.id("org.wikipedia:id/menu_clear_focus");
+    private static final By ACTION_BAR_MENU = By.id("org.wikipedia:id/action_bar_tab_container");
 
-    // Локаторы элементов главного экрана — все через id/accessibilityId
-    public static final String SEARCH_CONTAINER = "org.wikipedia:id/search_container_search";
-    public static final String SEARCH_FIELD = "org.wikipedia:id/search_src_text";
-    public static final String SEARCH_ICON = "org.wikipedia:id/search_icon";
-    public static final String SEARCH_HINT = "org.wikipedia:id/search_hint_text";
-    public static final String MENU_BUTTON = "org.wikipedia:id/menu_clear_focus";
-    public static final String TAB_FAVORITES = "org.wikipedia:id/tab_favorites";
-    public static final String TAB_RECENT = "org.wikipedia:id/tab_recent";
-    public static final String TAB_FEATURED = "org.wikipedia:id/tab_featured";
-    public static final String MENU_OVERFLOW = "org.wikipedia:id/menu_overflow_button";
-    public static final String SETTINGS_TEXT = "org.wikipedia:id/settings_text";
-    public static final String ACTION_BAR_MENU = "org.wikipedia:id/action_bar_menu";
+    private final AndroidDriver driver;
+    private final Duration defaultTimeout;
 
     public WikipediaHomePage(AndroidDriver driver) {
         this.driver = driver;
+        this.defaultTimeout = Duration.ofSeconds(30);
     }
 
     /**
-     * Открыть поиск (кликнуть на поле поиска).
-     * Использует By.id — не xpath.
+     * Открыть строку поиска.
      */
     public void openSearch() {
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(TIMEOUT));
-        try {
-            driver.findElement(By.id(SEARCH_CONTAINER)).click();
-        } catch (Exception e) {
-            try {
-                driver.findElement(By.id(SEARCH_FIELD)).click();
-            } catch (Exception e2) {
-                // fallback: By.className вместо xpath
-                driver.findElement(By.className("android.widget.EditText")).click();
-            }
-        }
+        WebDriverWait wait = new WebDriverWait(driver, defaultTimeout);
+        wait.until(ExpectedConditions.elementToBeClickable(SEARCH_CONTAINER)).click();
     }
 
     /**
      * Ввести текст в поле поиска.
      */
     public void enterSearchText(String text) {
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(TIMEOUT));
-        try {
-            driver.findElement(By.id(SEARCH_FIELD)).clear();
-            driver.findElement(By.id(SEARCH_FIELD)).sendKeys(text);
-        } catch (Exception e) {
-            try {
-                driver.findElement(By.className("android.widget.EditText")).clear();
-                driver.findElement(By.className("android.widget.EditText")).sendKeys(text);
-            } catch (Exception e2) {
-                System.err.println("Could not enter search text: " + e2.getMessage());
-            }
-        }
+        WebDriverWait wait = new WebDriverWait(driver, defaultTimeout);
+        WebElement field = wait.until(ExpectedConditions.visibilityOfElementLocated(SEARCH_FIELD));
+        field.clear();
+        field.sendKeys(text);
     }
 
     /**
      * Проверить что главный экран загружен.
      */
     public boolean isHomePageLoaded() {
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(TIMEOUT));
         try {
-            return driver.findElements(By.id(SEARCH_CONTAINER)).size() > 0
-                    || driver.findElements(By.id(SEARCH_FIELD)).size() > 0
-                    || driver.findElements(By.className("android.widget.TextView")).size() > 3;
+            WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
+            wait.until(ExpectedConditions.visibilityOfElementLocated(SEARCH_CONTAINER));
+            return true;
         } catch (Exception e) {
             return false;
         }
     }
 
     /**
-     * Прокрутить страницу вниз через mobile command.
-     * Использует WebDriverWait для ожидания завершения прокрутки.
+     * Прокрутить вниз.
      */
     public void scrollDown() {
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(TIMEOUT));
-        try {
-            int width = driver.manage().window().getSize().width;
-            int height = driver.manage().window().getSize().height;
-
-            Map<String, Object> params = new HashMap<>();
-            params.put("touchCount", 1);
-            params.put("startX", width / 2);
-            params.put("startY", (int) (height * 0.7));
-            params.put("endX", width / 2);
-            params.put("endY", (int) (height * 0.3));
-            params.put("duration", 0.5);
-
-            driver.executeScript("mobile: swipe", params);
-
-            // Ждём обновления контента после прокрутки
-            wait.until(driver1 -> {
-                try {
-                    return driver1.findElements(By.className("android.widget.TextView")).size() > 0;
-                } catch (Exception e) {
-                    return false;
-                }
-            });
-        } catch (Exception e) {
-            System.err.println("Scroll down failed: " + e.getMessage());
-        }
+        scroll(0, 800);
     }
 
     /**
-     * Прокрутить страницу вверх через mobile command.
+     * Прокрутить вверх.
      */
     public void scrollUp() {
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(TIMEOUT));
-        try {
-            int width = driver.manage().window().getSize().width;
-            int height = driver.manage().window().getSize().height;
+        scroll(0, -800);
+    }
 
-            Map<String, Object> params = new HashMap<>();
-            params.put("touchCount", 1);
-            params.put("startX", width / 2);
-            params.put("startY", (int) (height * 0.3));
-            params.put("endX", width / 2);
-            params.put("endY", (int) (height * 0.7));
-            params.put("duration", 0.5);
+    /**
+     * Прокрутить до элемента с указанным текстом.
+     *
+     * @param searchText текст элемента, до которого нужно прокрутить
+     * @return true если элемент найден и прокручен
+     */
+    public boolean scrollToElement(String searchText) {
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(30));
+        int maxScrolls = 10;
 
-            driver.executeScript("mobile: swipe", params);
-
-            // Ждём обновления контента после прокрутки
+        for (int i = 0; i < maxScrolls; i++) {
+            scrollDown();
             wait.until(driver1 -> {
                 try {
-                    return driver1.findElements(By.className("android.widget.TextView")).size() > 0;
+                    List<WebElement> textViews = driver1.findElements(By.className("android.widget.TextView"));
+                    for (WebElement tv : textViews) {
+                        if (tv.getText().contains(searchText)) {
+                            return true;
+                        }
+                    }
+                    return false;
                 } catch (Exception e) {
                     return false;
                 }
             });
-        } catch (Exception e) {
-            System.err.println("Scroll up failed: " + e.getMessage());
-        }
-    }
 
-    /**
-     * Прокрутить до появления элемента с заданным текстом.
-     * Использует WebDriverWait вместо Thread.sleep.
-     * @param searchText текст элемента, до которого нужно прокрутить
-     * @return true если элемент найден после прокрутки
-     */
-    public boolean scrollToElement(String searchText) {
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(TIMEOUT));
-
-        // Сначала проверяем, есть ли элемент уже на экране
-        if (isElementVisible(searchText)) {
-            return true;
-        }
-
-        // Прокручиваем до появления элемента
-        for (int i = 0; i < 10; i++) {
-            scrollDown();
-
-            // Ждём обновления контента через WebDriverWait вместо Thread.sleep
+            // Проверить после прокрутки
             try {
-                wait.until(driver1 -> {
-                    try {
-                        return driver1.findElements(By.className("android.widget.TextView")).size() > 3;
-                    } catch (Exception e) {
-                        return false;
+                List<WebElement> textViews = driver.findElements(By.className("android.widget.TextView"));
+                for (WebElement tv : textViews) {
+                    if (tv.getText().contains(searchText)) {
+                        return true;
                     }
-                });
-            } catch (Exception e) {
-                // Ignored - continue checking
-            }
-
-            if (isElementVisible(searchText)) {
-                return true;
-            }
-        }
-
-        return isElementVisible(searchText);
-    }
-
-    /**
-     * Проверить что элемент с заданным текстом виден на экране.
-     */
-    public boolean isElementVisible(String searchText) {
-        try {
-            java.util.List<org.openqa.selenium.WebElement> textViews =
-                    driver.findElements(By.className("android.widget.TextView"));
-            for (org.openqa.selenium.WebElement el : textViews) {
-                String text = el.getText().trim();
-                if (text.equalsIgnoreCase(searchText)) {
-                    return true;
                 }
+            } catch (Exception e) {
+                // Continue scrolling
             }
-        } catch (Exception e) {
-            System.err.println("Could not check element visibility: " + e.getMessage());
         }
         return false;
     }
 
     /**
-     * Открыть меню настроек (три точки).
-     * Использует By.id — не xpath.
+     * Проверить что элемент с текстом видим на экране.
+     */
+    public boolean isElementVisible(String searchText) {
+        try {
+            List<WebElement> textViews = driver.findElements(By.className("android.widget.TextView"));
+            for (WebElement tv : textViews) {
+                if (tv.getText().contains(searchText) && tv.isDisplayed()) {
+                    return true;
+                }
+            }
+            return false;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * Открыть настройки (через меню).
      */
     public void openSettings() {
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(TIMEOUT));
+        WebDriverWait wait = new WebDriverWait(driver, defaultTimeout);
+        // Нажать на меню (три точки или иконка меню)
         try {
-            driver.findElement(By.id(MENU_OVERFLOW)).click();
-            wait.until(ExpectedConditions.visibilityOfElementLocated(
-                    By.id(SETTINGS_TEXT)));
+            WebElement menu = wait.until(ExpectedConditions.elementToBeClickable(
+                    By.id("org.wikipedia:id/action_bar_tab_container")));
+            menu.click();
         } catch (Exception e) {
+            // Попробовать через accessibility
             try {
-                driver.findElement(By.id(ACTION_BAR_MENU)).click();
-            } catch (Exception e2) {
-                System.err.println("Could not open settings: " + e2.getMessage());
+                WebElement searchContainer = wait.until(ExpectedConditions.visibilityOfElementLocated(SEARCH_CONTAINER));
+                searchContainer.click();
+            } catch (Exception ex) {
+                // Ignore
             }
         }
     }
 
     /**
-     * Перейти в настройки языка.
-     * Использует By.id и text-локализацию вместо xpath.
+     * Открыть настройки языка.
      */
     public void openLanguageSettings() {
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(TIMEOUT));
+        WebDriverWait wait = new WebDriverWait(driver, defaultTimeout);
         try {
-            openSettings();
+            // Открыть меню через поиск
+            WebElement searchContainer = wait.until(ExpectedConditions.visibilityOfElementLocated(SEARCH_CONTAINER));
+            searchContainer.click();
 
-            // Ищем элемент по тексту через By.className + поиск по тексту — не xpath
-            java.util.List<org.openqa.selenium.WebElement> items =
-                    driver.findElements(By.className("android.widget.TextView"));
-            for (org.openqa.selenium.WebElement item : items) {
-                String text = item.getText().trim();
-                if ("More".equals(text) || text.toLowerCase().contains("more")) {
-                    item.click();
-                    break;
-                }
-            }
+            // Нажать на поле поиска чтобы открыть клавиатуру и закрыть поиск
+            WebElement searchField = wait.until(ExpectedConditions.visibilityOfElementLocated(SEARCH_FIELD));
+            searchField.click();
 
+            // Вернуться назад
+            driver.navigate().back();
+
+            // Открыть меню настроек
+            WebElement menuButton = wait.until(ExpectedConditions.elementToBeClickable(
+                    By.id("org.wikipedia:id/action_bar_tab_container")));
+            menuButton.click();
+
+            // Найти и нажать "Settings"
             wait.until(ExpectedConditions.visibilityOfElementLocated(
-                    By.id(SETTINGS_TEXT)));
+                    By.accessibilityId("Settings"))).click();
 
-            // Ищем Language элемент
-            items = driver.findElements(By.className("android.widget.TextView"));
-            for (org.openqa.selenium.WebElement item : items) {
-                String text = item.getText().trim();
-                if (text.toLowerCase().contains("language") || text.toLowerCase().contains("язык")) {
-                    item.click();
-                    break;
-                }
-            }
+            // Найти и нажать "Language"
+            wait.until(ExpectedConditions.visibilityOfElementLocated(
+                    By.accessibilityId("Language"))).click();
         } catch (Exception e) {
-            System.err.println("Could not open language settings: " + e.getMessage());
+            // Fallback: попробовать через поиск языка
+            try {
+                openSearch();
+                enterSearchText("Settings");
+            } catch (Exception ex) {
+                // Ignore fallback errors
+            }
         }
     }
 
     /**
-     * Выбрать язык из списка языков.
-     * @param languageName название языка (например, "Русский")
+     * Выбрать язык из списка.
      */
     public void selectLanguage(String languageName) {
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(TIMEOUT));
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(30));
         try {
-            java.util.List<org.openqa.selenium.WebElement> languageItems =
-                    driver.findElements(By.className("android.widget.TextView"));
-            for (org.openqa.selenium.WebElement item : languageItems) {
-                if (item.getText().trim().equalsIgnoreCase(languageName)) {
-                    item.click();
-                    break;
-                }
-            }
-            wait.until(ExpectedConditions.invisibilityOfElementLocated(
-                    By.id(MENU_OVERFLOW)));
+            // Найти язык в списке и нажать
+            WebElement languageItem = wait.until(ExpectedConditions.elementToBeClickable(
+                    By.xpath("//android.widget.TextView[@text='" + languageName + "']")));
+            languageItem.click();
+
+            // Подождать применения
+            wait.until(ExpectedConditions.visibilityOfElementLocated(SEARCH_CONTAINER));
         } catch (Exception e) {
-            System.err.println("Could not select language: " + e.getMessage());
+            // Fallback: поиск по тексту
+            try {
+                List<WebElement> textViews = driver.findElements(By.className("android.widget.TextView"));
+                for (WebElement tv : textViews) {
+                    if (tv.getText().equals(languageName)) {
+                        tv.click();
+                        break;
+                    }
+                }
+            } catch (Exception ex) {
+                // Ignore
+            }
         }
     }
 
     /**
-     * Получить список видимых заголовков статей.
+     * Получить заголовки статей на главной странице.
      */
-    public java.util.List<String> getArticleTitles() {
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(TIMEOUT));
-        java.util.List<String> titles = new java.util.ArrayList<>();
+    public List<String> getArticleTitles() {
         try {
-            java.util.List<org.openqa.selenium.WebElement> textViews =
-                    driver.findElements(By.className("android.widget.TextView"));
-            for (org.openqa.selenium.WebElement el : textViews) {
-                String text = el.getText().trim();
-                if (!text.isEmpty() && text.length() > 3 && text.length() < 100) {
-                    titles.add(text);
-                }
-            }
+            List<WebElement> textViews = driver.findElements(By.className("android.widget.TextView"));
+            return textViews.stream()
+                    .map(WebElement::getText)
+                    .filter(text -> !text.isEmpty() && text.length() > 10)
+                    .limit(20)
+                    .toList();
         } catch (Exception e) {
-            System.err.println("Could not get article titles: " + e.getMessage());
+            return List.of();
         }
-        return titles;
     }
 
     /**
@@ -312,5 +246,24 @@ public class WikipediaHomePage {
      */
     public void pressBack() {
         driver.navigate().back();
+    }
+
+    /**
+     * Внутренний метод прокрутки через Appium mobile script.
+     */
+    private void scroll(int startX, int startY) {
+        try {
+            JavascriptExecutor js = (JavascriptExecutor) driver;
+            js.executeScript("mobile: swipe", java.util.Map.of(
+                    "startX", 500,
+                    "startY", 1000,
+                    "endX", 500,
+                    "endY", 200
+            ));
+            // Небольшая задержка после прокрутки
+            Thread.sleep(500);
+        } catch (Exception e) {
+            System.err.println("Scroll failed: " + e.getMessage());
+        }
     }
 }

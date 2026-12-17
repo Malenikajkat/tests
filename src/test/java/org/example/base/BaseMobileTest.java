@@ -11,6 +11,9 @@ import org.openqa.selenium.support.ui.WebDriverWait;
 import org.testng.annotations.AfterClass;
 import org.testng.annotations.BeforeClass;
 
+import org.testng.Assert;
+import org.testng.SkipException;
+
 import java.net.URL;
 import java.time.Duration;
 
@@ -163,6 +166,50 @@ public class BaseMobileTest {
      */
     protected boolean isDriverAvailable() {
         return driver != null;
+    }
+
+    /**
+     * Бросает SkipException если драйвер не доступен.
+     * Используется в тестах для корректного пропуска при отсутствии эмулятора.
+     *
+     * @throws SkipException если driver == null
+     */
+    protected void ensureDriverAvailable() {
+        if (!isDriverAvailable()) {
+            throw new SkipException("Appium driver не доступен. Пропуск теста. "
+                    + "Убедитесь что Appium сервер запущен и эмулятор Android активен.");
+        }
+    }
+
+    /**
+     * Создание WebDriverWait с таймаутом по умолчанию (30 сек).
+     */
+    protected WebDriverWait createDefaultWait() {
+        return new WebDriverWait(driver, Duration.ofSeconds(30));
+    }
+
+    /**
+     * Создание WebDriverWait с указанным таймаутом.
+     */
+    protected WebDriverWait createWait(int timeoutSeconds) {
+        return new WebDriverWait(driver, Duration.ofSeconds(timeoutSeconds));
+    }
+
+    /**
+     * Ожидание загрузки главного экрана Wikipedia.
+     * Ждёт появления строки поиска или списка элементов.
+     */
+    protected void waitForMainScreenLoaded() {
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(30));
+        wait.until(driver1 -> {
+            try {
+                return driver1.findElements(
+                        By.id("org.wikipedia:id/search_container_search")).size() > 0
+                        || driver1.findElements(By.className("android.widget.TextView")).size() > 5;
+            } catch (Exception e) {
+                return false;
+            }
+        });
     }
 
     /**

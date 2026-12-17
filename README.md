@@ -198,9 +198,9 @@ mvn test -Dtest=HomePageTests#testHomePageDisplaysQuotes
 1. Откройте `src/test/resources/testng-web.xml`
 2. Нажмите правой кнопкой мыши → Run 'testng-web.xml'
 
-### Доступные веб-тесты (14 тестов):
+### Доступные веб-тесты (14 тестовых выполнений):
 
-**HomePageTests (6 тестов):**
+> **HomePageTests (6 тестов):**
 
 | № | Тест | Описание |
 |---|------|----------|
@@ -211,7 +211,9 @@ mvn test -Dtest=HomePageTests#testHomePageDisplaysQuotes
 | 5 | `testAuthorPageLoads` | Переход на страницу автора (Albert Einstein) |
 | 6 | `testAuthorDescriptionDisplayed` | Проверка описания автора (Jane Austen) |
 
-**SearchAndFilterTests (8 тестов, 1 параметризованный с @DataProvider):**
+> **SearchAndFilterTests (6 методов, 8 тестовых выполнений):**
+>
+> Параметризованный тест `testSearchByKeyword` с `@DataProvider` генерирует 3 выполнения (life, love, humor). 5 остальных методов — по одному выполнению каждый.
 
 | № | Тест | Описание |
 |---|------|----------|
@@ -221,6 +223,14 @@ mvn test -Dtest=HomePageTests#testHomePageDisplaysQuotes
 | 10 | `testFilterByTagLife` | Фильтрация по тегу "life" |
 | 11 | `testLoginPageOpensCorrectly` | Проверка перехода на страницу логина (URL + заголовок) |
 | 12 | `testAuthorPageWithTitle` | Переход на страницу автора (AuthorPage) — заголовок + описание |
+
+### Доступные мобильные тесты (8 тестовых выполнений):
+
+> **WikipediaTests (6 методов, 8 тестовых выполнений):**
+>
+> Параметризованный тест `testSearchWithDataProvider` с `@DataProvider` генерирует 3 выполнения (Java, Python, Google). 5 остальных методов — по одному выполнению каждый.
+
+---
 
 ## 📱 Запуск мобильных тестов
 
@@ -247,12 +257,12 @@ mvn test -Dtest=WikipediaTests#testWikipediaHomePageLoads
 1. Откройте `src/test/resources/testng-mobile.xml`
 2. Нажмите правой кнопкой мыши → Run 'testng-mobile.xml'
 
-### Доступные мобильные тесты (9 тестов, 6 методов + 3 параметризованных):
+### Доступные мобильные тесты (8 тестовых выполнений):
 
 | № | Тест | Описание |
 |---|------|----------|
 | 1 | `testWikipediaHomePageLoads` | Проверка загрузки главного экрана |
-| 2 | `testSearchWithDataProvider` | Параметризованный поиск: Java, Python, Google (3 теста через @DataProvider) |
+| 2 | `testSearchWithDataProvider` | Параметризованный поиск: Java, Python, Google (3 выполнения через @DataProvider) |
 | 3 | `testScrollHomePage` | Прокрутка с проверкой элемента "Today's featured article" |
 | 4 | `testArticleTitleCheck` | Проверка заголовка открытой статьи Java |
 | 5 | `testScrollToElement` | Прокрутка до элемента "Featured article" |
