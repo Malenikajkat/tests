@@ -7,7 +7,10 @@ import org.openqa.selenium.By;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 import org.testng.Assert;
+import org.testng.ITestResult;
 import org.testng.SkipException;
+import org.testng.annotations.AfterMethod;
+import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
@@ -18,6 +21,42 @@ import java.time.Duration;
  * Используют Appium для автоматизации мобильного интерфейса.
  */
 public class WikipediaTests extends BaseMobileTest {
+
+    /**
+     * После каждого метода — скриншот при падении и возврат на главный экран.
+     */
+    @AfterMethod
+    public void takeScreenshotOnFailure(ITestResult result) {
+        if (result.getStatus() == ITestResult.FAILURE && isDriverAvailable()) {
+            String testName = result.getName();
+            takeScreenshot("failure_" + testName);
+        }
+        // Возвращаемся на главный экран после каждого теста
+        if (isDriverAvailable()) {
+            try {
+                WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
+                // Нажимаем назад пока не вернёмся на главный экран
+                for (int i = 0; i < 5; i++) {
+                    String currentUrl = driver.getCurrentUrl();
+                    if (currentUrl != null && currentUrl.contains("org.wikipedia")) {
+                        // Проверяем что это главный экран
+                        try {
+                            driver.findElement(By.id("org.wikipedia:id/search_container_search"));
+                            break; // Главный экран найден
+                        } catch (Exception e) {
+                            driver.navigate().back();
+                            wait.until(ExpectedConditions.visibilityOfElementLocated(
+                                    By.id("org.wikipedia:id/search_container_search")));
+                        }
+                    } else {
+                        break;
+                    }
+                }
+            } catch (Exception e) {
+                System.err.println("Could not return to home screen after test: " + e.getMessage());
+            }
+        }
+    }
 
     /**
      * DataProvider для параметризации тестов поиска.

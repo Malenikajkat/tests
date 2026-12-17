@@ -5,54 +5,54 @@ import org.example.pages.web.HomePage;
 import org.example.pages.web.SearchPage;
 import org.example.pages.web.TagPage;
 import org.testng.Assert;
+import org.testng.annotations.AfterMethod;
+import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import java.util.List;
 
 /**
  * Тесты для поиска и фильтрации на quotes.toscrape.com.
+ * Параметризация по ключевым словам вынесена в @DataProvider.
  */
 public class SearchAndFilterTests extends BaseWebTest {
 
     /**
-     * Тест 5: Поиск цитат по ключевому слову "life".
-     * Сценарий: Ввести "life" в поиск -> Нажать Search -> Проверить результаты.
+     * DataProvider для параметризации поиска по ключевым словам.
+     * Покрывает ключевые теги: life, love, humor.
      */
-    @Test(priority = 1)
-    public void testSearchByKeyword() {
-        goToHomePage();
-        SearchPage searchPage = initPage(SearchPage.class);
-
-        searchPage.search("life");
-
-        Assert.assertTrue(searchPage.areResultsDisplayed(),
-                "Результаты поиска не должны быть пустыми для запроса 'life'");
-        Assert.assertTrue(searchPage.getResultsCount() > 0,
-                "Должны быть найдены результаты для запроса 'life'");
+    @DataProvider(name = "searchKeywords")
+    public Object[][] searchKeywordsProvider() {
+        return new Object[][]{
+                {"life"},
+                {"love"},
+                {"humor"}
+        };
     }
 
     /**
-     * Тест 6: Поиск цитат по ключевому слову "love".
-     * Сценарий: Ввести "love" в поиск -> Проверить результаты.
+     * Параметризованный поиск по ключевым словам из DataProvider.
+     * Заменяет отдельные тесты testSearchByKeyword и testSearchByKeywordLove.
      */
-    @Test(priority = 2)
-    public void testSearchByKeywordLove() {
+    @Test(priority = 1, dataProvider = "searchKeywords", dataProviderClass = SearchAndFilterTests.class)
+    public void testSearchByKeyword(String keyword) {
         goToHomePage();
         SearchPage searchPage = initPage(SearchPage.class);
 
-        searchPage.search("love");
+        searchPage.search(keyword);
 
         Assert.assertTrue(searchPage.areResultsDisplayed(),
-                "Результаты поиска не должны быть пустыми для запроса 'love'");
+                "Результаты поиска не должны быть пустыми для запроса '" + keyword + "'");
         Assert.assertTrue(searchPage.getResultsCount() > 0,
-                "Должны быть найдены результаты для запроса 'love'");
+                "Должны быть найдены результаты для запроса '" + keyword + "'");
     }
 
     /**
-     * Тест 7: Поиск с нажатием Enter.
+     * Тест: Поиск с нажатием Enter.
      * Сценарий: Ввести запрос -> Нажать Enter -> Проверить результаты.
      */
-    @Test(priority = 3)
+    @Test(priority = 2)
     public void testSearchWithEnterKey() {
         goToHomePage();
         SearchPage searchPage = initPage(SearchPage.class);
@@ -64,10 +64,10 @@ public class SearchAndFilterTests extends BaseWebTest {
     }
 
     /**
-     * Тест 8: Фильтрация по тегу "humor".
+     * Тест: Фильтрация по тегу "humor".
      * Сценарий: Кликнуть на тег "humor" -> Проверить что цитаты отображаются.
      */
-    @Test(priority = 4)
+    @Test(priority = 3)
     public void testFilterByTag() {
         goToHomePage();
         TagPage tagPage = initPage(TagPage.class);
@@ -81,10 +81,10 @@ public class SearchAndFilterTests extends BaseWebTest {
     }
 
     /**
-     * Тест 9: Фильтрация по тегу "life".
+     * Тест: Фильтрация по тегу "life".
      * Сценарий: Кликнуть на тег "life" -> Проверить что цитаты отображаются.
      */
-    @Test(priority = 5)
+    @Test(priority = 4)
     public void testFilterByTagLife() {
         goToHomePage();
         TagPage tagPage = initPage(TagPage.class);
@@ -96,15 +96,43 @@ public class SearchAndFilterTests extends BaseWebTest {
     }
 
     /**
-     * Тест 10: Проверка что кнопка Login отображается на главной странице.
-     * Сценарий: Открыть главную -> Проверить наличие ссылки Login.
+     * Тест: Переход на страницу логина и проверка URL.
+     * Сценарий: Открыть главную -> Кликнуть на Login -> Проверить что открылась правильная страница.
      */
-    @Test(priority = 6)
-    public void testLoginLinkIsPresent() {
+    @Test(priority = 5)
+    public void testLoginPageOpensCorrectly() {
         goToHomePage();
         HomePage homePage = initPage(HomePage.class);
 
         Assert.assertTrue(homePage.isLoginLinkPresent(),
                 "Ссылка 'Login' должна отображаться на главной странице");
+
+        // Кликаем на ссылку Login
+        homePage.getLoginLink().click();
+        waitUtils.waitForPageLoaded();
+
+        // Проверяем что открылась правильная страница
+        String currentUrl = driver.getCurrentUrl();
+        Assert.assertTrue(currentUrl.endsWith("/login"),
+                "Ожидался URL '/login', получено: " + currentUrl);
+
+        String pageTitle = driver.getTitle();
+        Assert.assertTrue(pageTitle.toLowerCase().contains("login"),
+                "Ожидался заголовок страницы с 'Login', получено: " + pageTitle);
+    }
+
+    /**
+     * После каждого метода — переход на главную для изоляции тестов.
+     */
+    @BeforeMethod
+    public void goToHomeBeforeMethod() {
+        goToHomePage();
+    }
+
+    @AfterMethod
+    public void goToHomeAfterMethod() {
+        if (driver != null) {
+            goToHomePage();
+        }
     }
 }

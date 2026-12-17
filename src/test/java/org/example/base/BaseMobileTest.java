@@ -4,6 +4,7 @@ import io.appium.java_client.android.AndroidDriver;
 import io.appium.java_client.android.options.UiAutomator2Options;
 import io.appium.java_client.service.local.AppiumDriverLocalService;
 import io.appium.java_client.service.local.AppiumServiceBuilder;
+import org.example.utils.ConfigLoader;
 import org.openqa.selenium.remote.RemoteWebDriver;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
@@ -16,19 +17,21 @@ import java.time.Duration;
 /**
  * Базовый класс для мобильных тестов Wikipedia.
  * Инициализирует Appium Driver и настраивает сессии.
+ * Параметры конфигурации читаются из config.properties.
  */
 public class BaseMobileTest {
 
     protected AndroidDriver driver;
     protected AppiumDriverLocalService appiumService;
 
-    // Параметры для Wikipedia Android app
-    protected static final String APP_PACKAGE = "org.wikipedia";
-    protected static final String APP_ACTIVITY = ".main.MainActivity";
-    protected static final String DEVICE_NAME = "Android Emulator";
-    protected static final String PLATFORM_NAME = "Android";
-    protected static final int PLATFORM_VERSION_CODE = 13;
-    protected static final int APPIUM_PORT = 4723;
+    // Параметры для Wikipedia Android app — читаются из config.properties
+    protected static final String APP_PACKAGE = ConfigLoader.getProperty("APP_PACKAGE");
+    protected static final String APP_ACTIVITY = ConfigLoader.getProperty("APP_ACTIVITY");
+    protected static final String DEVICE_NAME = ConfigLoader.getProperty("DEVICE_NAME");
+    protected static final String PLATFORM_NAME = ConfigLoader.getProperty("PLATFORM_NAME");
+    protected static final int PLATFORM_VERSION_CODE = ConfigLoader.getIntProperty("PLATFORM_VERSION");
+    protected static final int APPIUM_PORT = ConfigLoader.getIntProperty("APPIUM_PORT");
+    protected static final int NEW_COMMAND_TIMEOUT = ConfigLoader.getIntProperty("NEW_COMMAND_TIMEOUT");
 
     @BeforeClass
     public void setUp() {
@@ -39,10 +42,10 @@ public class BaseMobileTest {
         options.setPlatformVersion(String.valueOf(PLATFORM_VERSION_CODE));
         options.setAppPackage(APP_PACKAGE);
         options.setAppActivity(APP_ACTIVITY);
-        options.setAutomationName("UiAutomator2");
-        options.setNoReset(false); // Не сбрасывать приложение между запусками для ускорения
-        options.setNewCommandTimeout(Duration.ofSeconds(120));
-        options.setAutoGrantPermissions(true);
+        options.setAutomationName(ConfigLoader.getProperty("AUTOMATION_NAME", "UiAutomator2"));
+        options.setNoReset(ConfigLoader.getBooleanProperty("NO_RESET", false));
+        options.setNewCommandTimeout(Duration.ofSeconds(NEW_COMMAND_TIMEOUT));
+        options.setAutoGrantPermissions(ConfigLoader.getBooleanProperty("AUTO_GRANT_PERMISSIONS", true));
 
         // Запуск Appium Server
         AppiumServiceBuilder builder = new AppiumServiceBuilder();

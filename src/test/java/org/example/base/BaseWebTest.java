@@ -1,6 +1,7 @@
 package org.example.base;
 
 import io.github.bonigarcia.wdm.WebDriverManager;
+import org.example.utils.ConfigLoader;
 import org.example.utils.WaitUtils;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
@@ -11,13 +12,14 @@ import org.testng.annotations.BeforeClass;
 
 /**
  * Базовый класс для веб-тестов. Инициализирует и закрывает WebDriver.
+ * Параметры конфигурации читаются из config.properties.
  */
 public class BaseWebTest {
 
     protected WebDriver driver;
     protected WaitUtils waitUtils;
 
-    protected static final String BASE_URL = "https://quotes.toscrape.com";
+    protected static final String BASE_URL = ConfigLoader.getProperty("BASE_URL");
 
     @BeforeClass
     public void setUp() {

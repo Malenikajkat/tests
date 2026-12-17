@@ -62,8 +62,10 @@ tests/
 │       │   └── mobile/
 │       │       └── WikipediaTests.java       # Тесты Wikipedia (8 тестов + DataProvider)
 │       └── utils/
-│           └── WaitUtils.java                # Утилиты для ожиданий
+│           ├── WaitUtils.java                # Утилиты для ожиданий
+│           └── ConfigLoader.java             # Загрузка конфигурации из properties
 └── src/test/resources/
+    ├── config.properties                     # Файл конфигурации (URL, порт, параметры)
     ├── testng-web.xml                        # Конфигурация TestNG для веб-тестов
     ├── testng-mobile.xml                     # Конфигурация TestNG для мобильных тестов
     └── testng-all.xml                        # Конфигурация для всех тестов
@@ -72,7 +74,7 @@ tests/
 ## ✅ Требования к окружению
 
 ### Для веб-тестов:
-- **JDK** 11 или выше (рекомендуется JDK 17)
+- **JDK** 17 или выше
 - **Maven** 3.6+
 - **Google Chrome** (последняя версия) — WebDriverManager автоматически скачает нужный драйвер
 - **Операционная система**: Windows, macOS, Linux
@@ -100,16 +102,21 @@ cd tests
 # Установите JAVA_HOME перед запуском
 $env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
 
+# Проверка версии Maven
+mvn -v
+
+# Установка зависимостей
 mvn clean install
 ```
-
-Maven автоматически загрузит все необходимые зависимости из pom.xml.
 
 ### 3. Настройка Appium (для мобильных тестов)
 
 ```powershell
 # Установка Appium через npm
 npm install -g appium
+
+# Проверка версии Appium
+appium --version
 
 # Установка драйвера UiAutomator2
 appium driver install uiautomator2
@@ -124,27 +131,23 @@ appium
 # Запуск Android эмулятора через Android Studio или adb
 emulator -avd <your_avd_name>
 
-# Убедитесь что эмулятор подключён
+# Проверка подключения эмулятора
 adb devices
+# Ожидаемый вывод:
+# List of devices attached
+# emulator-5554    device
 
 # Wikipedia APK должен быть установлен на эмуляторе
 # Скачать APK можно с официального источника:
-#   - F-Droid: https://f-droid.org/packages/org.wikipedia
-#   - Google Play (через adb pull с устройства)
+#   - F-Droid (официальный репозиторий): https://f-droid.org/packages/org.wikipedia
+#   - GitHub releases: https://github.com/wikimedia/apps-android-wikipedia/releases
 # Установить на эмулятор:
 adb install wikipedia.apk
-# Или установить автоматически из F-Droid:
-# adb install https://f-droid.org/packages/org.wikipedia/repo/org.wikipedia_latest.apk
 ```
 
 ## ▶️ Запуск веб-тестов
 
 ### Через Maven:
-
-> **Примечание:** Если Maven не добавлен в PATH, используйте путь к встроенному Maven IntelliJ IDEA:
-> ```
-> "C:\Program Files\JetBrains\IntelliJ IDEA Community Edition 2025.2.6.1\plugins\maven\lib\maven3\bin\mvn.cmd"
-> ```
 
 ```powershell
 # Установите JAVA_HOME перед запуском
@@ -173,18 +176,17 @@ mvn test -Dtest=HomePageTests#testHomePageDisplaysQuotes
 | 2 | `testHomePageDisplaysAuthors` | Проверка отображения авторов |
 | 3 | `testHomePageDisplaysTags` | Проверка отображения тегов |
 | 4 | `testNextPageNavigation` | Проверка навигации на следующую страницу |
-| 5 | `testSearchByKeyword` | Поиск по ключевому слову "life" |
-| 6 | `testSearchByKeywordLove` | Поиск по ключевому слову "love" |
-| 7 | `testSearchWithEnterKey` | Поиск с нажатием Enter |
-| 8 | `testFilterByTag` | Фильтрация по тегу "humor" |
-| 9 | `testFilterByTagLife` | Фильтрация по тегу "life" |
-| 10 | `testLoginLinkIsPresent` | Проверка наличия ссылки Login |
+| 5 | `testSearchByKeyword` | Параметризованный поиск по ключевым словам (life, love, humor) через @DataProvider |
+| 6 | `testSearchWithEnterKey` | Поиск с нажатием Enter |
+| 7 | `testFilterByTag` | Фильтрация по тегу "humor" |
+| 8 | `testFilterByTagLife` | Фильтрация по тегу "life" |
+| 9 | `testLoginPageOpensCorrectly` | Проверка перехода на страницу логина (URL + заголовок) |
 
 ## 📱 Запуск мобильных тестов
 
 ### Предварительные требования:
 - Appium Server запущен на порту 4723
-- Android эмулятор запущен и подключён
+- Android эмулятор запущен и подключён (`adb devices` показывает `emulator-5554 device`)
 - Приложение Wikipedia установлено на эмуляторе
 
 ### Запуск:
@@ -217,6 +219,26 @@ mvn test -Dtest=WikipediaTests#testWikipediaHomePageLoads
 | 6 | `testScrollToElement` | Прокрутка до конкретного элемента "Featured article" с проверкой |
 | 7 | `testLanguageChange` | Смена языка на русский, поиск "Космос", проверка результата |
 | 8 | `testSearchGoogleArticle` | Поиск статьи "Google" и проверка заголовка |
+| 9 | `testSearchWithDataProvider` | Параметризованный поиск через @DataProvider |
+
+### Типовая ошибка: тест падает на WikipediaHomePage
+
+**Проблема:** Тест `testWikipediaHomePageLoads` падает с ошибкой — приложение открывается, но тест не видит главный экран.
+
+**Причина:** Приложение показывает экран onboarding (приветствие) или требует логина.
+
+**Решение:**
+1. Сбросить данные приложения на эмуляторе:
+   ```powershell
+   adb shell pm clear org.wikipedia
+   ```
+2. Запустить приложение вручную на эмуляторе, пройти onboarding (если есть)
+3. Убедиться, что на экране виден поиск (`search_container_search`) и список статей
+4. Перезапустить тесты
+
+### Скриншоты при падении
+
+При падении любого мобильного теста автоматически делается скриншот и сохраняется в `target/screenshots/failure_<testName>.png`.
 
 ## 📊 Запуск всех тестов
 
@@ -231,12 +253,22 @@ mvn test -DsuiteXmlFile=src/test/resources/testng-all.xml
 ## 📈 Отчёты
 
 ### TestNG отчёты:
+
 После запуска тестов отчёты генерируются в папке `target/surefire-reports/`:
-- HTML-отчёт: `target/surefire-reports/index.html`
-- XML-отчёт: `target/surefire-reports/*.xml`
+
+- **HTML-отчёт**: `target/surefire-reports/index.html`
+- **XML-отчёт**: `target/surefire-reports/TEST-*.xml`
+
+Пример строки из HTML-отчёта:
+```
+Tests: 15, Failures: 0, Errors: 0, Skipped: 0
+```
 
 ### Скриншоты мобильных тестов:
-Скриншоты сохраняются в папке `target/screenshots/` (при наличии ошибок).
+
+Скриншоты сохраняются в папке `target/screenshots/`:
+- При падении теста: `target/screenshots/failure_<testName>.png`
+- Ручные скриншоты: `target/screenshots/<name>.png`
 
 ## 🏗 Архитектура
 
@@ -245,23 +277,25 @@ mvn test -DsuiteXmlFile=src/test/resources/testng-all.xml
 - **Page Objects** (`pages/`) — содержат локаторы элементов и методы взаимодействия
 - **Test Classes** (`tests/`) — содержат тестовые сценарии с утверждениями (assertions)
 - **Base Classes** (`base/`) — содержат общую логику инициализации/завершения драйверов
-- **Utilities** (`utils/`) — вспомогательные классы (ожидания, утилиты)
+- **Utilities** (`utils/`) — вспомогательные классы (ожидания, утилиты, загрузка конфига)
 
 ## 🔧 Настройка параметров
 
+Все параметры конфигурации хранятся в едином файле `src/test/resources/config.properties`:
+
 ### Веб-тесты:
-- **URL сайта**: константа `BASE_URL` в `BaseWebTest.java`
-- **Браузер**: Chrome (настраивается через `ChromeOptions` в `BaseWebTest.java`)
+- **URL сайта**: `BASE_URL=https://quotes.toscrape.com`
 
 ### Мобильные тесты:
-- **Пакет приложения**: `APP_PACKAGE` в `BaseMobileTest.java`
-- **Activity**: `APP_ACTIVITY` в `BaseMobileTest.java`
-- **Порт Appium**: `APPIUM_PORT` в `BaseMobileTest.java`
-- **Устройство**: `DEVICE_NAME` в `BaseMobileTest.java`
+- **Пакет приложения**: `APP_PACKAGE=org.wikipedia`
+- **Activity**: `APP_ACTIVITY=.main.MainActivity`
+- **Порт Appium**: `APPIUM_PORT=4723`
+- **Устройство**: `DEVICE_NAME=Android Emulator`
+- **Путь к APK**: `APK_PATH=` (необязательно)
 
 ### Capabilities для Appium
 
-Мобильные тесты используют следующие capabilities (настраиваются в `BaseMobileTest.java`):
+Мобильные тесты используют следующие capabilities (читаются из `config.properties`):
 
 ```java
 UiAutomator2Options options = new UiAutomator2Options()
@@ -282,7 +316,7 @@ Appium Server автоматически запускается из кода т
 
 APK Wikipedia можно скачать с:
 - **F-Droid** (официальный репозиторий): https://f-droid.org/packages/org.wikipedia
-- **Google Play** (через `adb pull` с устройства)
+- **GitHub releases** (официальный репозиторий Wikimedia): https://github.com/wikimedia/apps-android-wikipedia/releases
 
 После скачивания установить на эмулятор:
 ```powershell
@@ -294,15 +328,18 @@ adb install wikipedia.apk
 1. Веб-тесты запускаются автоматически при выполнении `mvn test` (через конфигурацию в pom.xml)
 2. Мобильные тесты требуют запущенного Appium Server и Android эмулятора
 3. WebDriverManager автоматически управляет версиями ChromeDriver
-4. Тесты используют явные ожидания (Explicit Waits) для стабильности
+4. Тесты используют явные ожидания (Explicit Waits) для стабильности — `Thread.sleep` не используется
 5. Все тесты используют assertions из TestNG для проверки результатов
 6. Мобильные тесты поиска используют `@DataProvider` для параметризации
 7. Тест `testScrollToElement` использует прокрутку до конкретного элемента с проверкой наличия
 8. Тест `testLanguageChange` меняет язык Wikipedia и проверяет поиск на выбранном языке
+9. Параметризация поиска по ключевым словам (life, love, humor) вынесена в `@DataProvider` в `SearchAndFilterTests`
+10. При падении мобильного теста автоматически делается скриншот в `target/screenshots/`
+11. Переход по ссылке Login проверяет URL и заголовок страницы
+12. Скриншоты при падении сохраняются в `target/screenshots/failure_<testName>.png`
 
 ## 📄 Лицензия
 
 Проект создан в рамках обучения. Используется только для образовательных целей.
 
 ---
-

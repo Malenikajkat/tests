@@ -36,19 +36,15 @@ public class WikipediaHomePage {
     public void openSearch() {
         WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(TIMEOUT));
         try {
-            // Сначала пробуем по accessibility id
             driver.findElement(By.id(SEARCH_CONTAINER)).click();
         } catch (Exception e) {
             try {
-                // Альтернативный локатор
                 driver.findElement(By.id(SEARCH_FIELD)).click();
             } catch (Exception e2) {
                 try {
-                    // По XPath
                     driver.findElement(By.xpath("//android.widget.EditText[@resource-id='org.wikipedia:id/search_src_text']"))
                             .click();
                 } catch (Exception e3) {
-                    // Пытаемся найти любой EditText на экране
                     driver.findElement(By.className("android.widget.EditText")).click();
                 }
             }
@@ -79,7 +75,6 @@ public class WikipediaHomePage {
     public boolean isHomePageLoaded() {
         WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(TIMEOUT));
         try {
-            // Главный экран Wikipedia имеет поле поиска или список статей
             return driver.findElements(By.id(SEARCH_CONTAINER)).size() > 0
                     || driver.findElements(By.id(SEARCH_FIELD)).size() > 0
                     || driver.findElements(By.className("android.widget.TextView")).size() > 3;
@@ -90,13 +85,14 @@ public class WikipediaHomePage {
 
     /**
      * Прокрутить страницу вниз через mobile command.
+     * Использует WebDriverWait для ожидания завершения прокрутки.
      */
     public void scrollDown() {
         WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(TIMEOUT));
         try {
             int width = driver.manage().window().getSize().width;
             int height = driver.manage().window().getSize().height;
-            
+
             Map<String, Object> params = new HashMap<>();
             params.put("touchCount", 1);
             params.put("startX", width / 2);
@@ -104,8 +100,17 @@ public class WikipediaHomePage {
             params.put("endX", width / 2);
             params.put("endY", (int) (height * 0.3));
             params.put("duration", 0.5);
-            
+
             driver.executeScript("mobile: swipe", params);
+
+            // Ждём обновления контента после прокрутки
+            wait.until(driver1 -> {
+                try {
+                    return driver1.findElements(By.className("android.widget.TextView")).size() > 0;
+                } catch (Exception e) {
+                    return false;
+                }
+            });
         } catch (Exception e) {
             System.err.println("Scroll down failed: " + e.getMessage());
         }
@@ -119,7 +124,7 @@ public class WikipediaHomePage {
         try {
             int width = driver.manage().window().getSize().width;
             int height = driver.manage().window().getSize().height;
-            
+
             Map<String, Object> params = new HashMap<>();
             params.put("touchCount", 1);
             params.put("startX", width / 2);
@@ -127,8 +132,17 @@ public class WikipediaHomePage {
             params.put("endX", width / 2);
             params.put("endY", (int) (height * 0.7));
             params.put("duration", 0.5);
-            
+
             driver.executeScript("mobile: swipe", params);
+
+            // Ждём обновления контента после прокрутки
+            wait.until(driver1 -> {
+                try {
+                    return driver1.findElements(By.className("android.widget.TextView")).size() > 0;
+                } catch (Exception e) {
+                    return false;
+                }
+            });
         } catch (Exception e) {
             System.err.println("Scroll up failed: " + e.getMessage());
         }
@@ -136,33 +150,40 @@ public class WikipediaHomePage {
 
     /**
      * Прокрутить до появления элемента с заданным текстом.
+     * Использует WebDriverWait вместо Thread.sleep для стабильности.
      * @param searchText текст элемента, до которого нужно прокрутить
      * @return true если элемент найден после прокрутки
      */
     public boolean scrollToElement(String searchText) {
         WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(TIMEOUT));
-        
+
         // Сначала проверяем, есть ли элемент уже на экране
         if (isElementVisible(searchText)) {
             return true;
         }
-        
+
         // Прокручиваем до появления элемента
         for (int i = 0; i < 10; i++) {
             scrollDown();
-            
+
+            // Ждём обновления контента через WebDriverWait вместо Thread.sleep
             try {
-                Thread.sleep(500); // Даем время на загрузку контента
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                return false;
+                wait.until(driver1 -> {
+                    try {
+                        return driver1.findElements(By.className("android.widget.TextView")).size() > 3;
+                    } catch (Exception e) {
+                        return false;
+                    }
+                });
+            } catch (Exception e) {
+                // Ignored - continue checking
             }
-            
+
             if (isElementVisible(searchText)) {
                 return true;
             }
         }
-        
+
         return isElementVisible(searchText);
     }
 
@@ -191,14 +212,11 @@ public class WikipediaHomePage {
     public void openSettings() {
         WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(TIMEOUT));
         try {
-            // Клик на меню (три точки или иконка настроек)
             driver.findElement(By.id("org.wikipedia:id/menu_overflow_button")).click();
-            // Ждём появления меню
             wait.until(ExpectedConditions.visibilityOfElementLocated(
                     By.id("org.wikipedia:id/settings_text")));
         } catch (Exception e) {
             try {
-                // Альтернативный путь: через ActionBar menu
                 driver.findElement(By.id("org.wikipedia:id/action_bar_menu")).click();
             } catch (Exception e2) {
                 System.err.println("Could not open settings: " + e2.getMessage());
@@ -213,10 +231,8 @@ public class WikipediaHomePage {
         WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(TIMEOUT));
         try {
             openSettings();
-            // Ищем пункт "More" или "Languages" в меню
             driver.findElement(By.xpath("//android.widget.TextView[@text='More']"))
                     .click();
-            // Ждём появления подменю
             wait.until(ExpectedConditions.visibilityOfElementLocated(
                     By.xpath("//android.widget.TextView[contains(@text, 'Language')]")));
             driver.findElement(By.xpath("//android.widget.TextView[contains(@text, 'Language')]"))
@@ -233,7 +249,6 @@ public class WikipediaHomePage {
     public void selectLanguage(String languageName) {
         WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(TIMEOUT));
         try {
-            // Ищем язык в списке
             java.util.List<org.openqa.selenium.WebElement> languageItems =
                     driver.findElements(By.className("android.widget.TextView"));
             for (org.openqa.selenium.WebElement item : languageItems) {
@@ -242,7 +257,6 @@ public class WikipediaHomePage {
                     break;
                 }
             }
-            // Ждём применения настроек
             wait.until(ExpectedConditions.invisibilityOfElementLocated(
                     By.id("org.wikipedia:id/menu_overflow_button")));
         } catch (Exception e) {

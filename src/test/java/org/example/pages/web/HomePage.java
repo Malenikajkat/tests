@@ -56,6 +56,14 @@ public class HomePage {
     }
 
     /**
+     * Получить ссылку Login.
+     */
+    public WebElement getLoginLink() {
+        waitUtils.waitForElementVisible(By.cssSelector(".col-md-8 a[href=\"/login\"]"));
+        return loginLink;
+    }
+
+    /**
      * Получить список всех цитат на странице.
      */
     public List<WebElement> getQuotes() {
