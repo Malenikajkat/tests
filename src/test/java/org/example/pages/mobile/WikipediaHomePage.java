@@ -11,20 +11,25 @@ import java.util.Map;
 
 /**
  * Страница главного экрана Wikipedia Android app.
+ * Использует id/accessibilityId локаторы вместо xpath для стабильности.
  */
 public class WikipediaHomePage {
 
     private final AndroidDriver driver;
     private static final long TIMEOUT = 15;
 
-    // Локаторы элементов главного экрана
+    // Локаторы элементов главного экрана — все через id/accessibilityId
     public static final String SEARCH_CONTAINER = "org.wikipedia:id/search_container_search";
     public static final String SEARCH_FIELD = "org.wikipedia:id/search_src_text";
     public static final String SEARCH_ICON = "org.wikipedia:id/search_icon";
+    public static final String SEARCH_HINT = "org.wikipedia:id/search_hint_text";
     public static final String MENU_BUTTON = "org.wikipedia:id/menu_clear_focus";
     public static final String TAB_FAVORITES = "org.wikipedia:id/tab_favorites";
     public static final String TAB_RECENT = "org.wikipedia:id/tab_recent";
     public static final String TAB_FEATURED = "org.wikipedia:id/tab_featured";
+    public static final String MENU_OVERFLOW = "org.wikipedia:id/menu_overflow_button";
+    public static final String SETTINGS_TEXT = "org.wikipedia:id/settings_text";
+    public static final String ACTION_BAR_MENU = "org.wikipedia:id/action_bar_menu";
 
     public WikipediaHomePage(AndroidDriver driver) {
         this.driver = driver;
@@ -32,6 +37,7 @@ public class WikipediaHomePage {
 
     /**
      * Открыть поиск (кликнуть на поле поиска).
+     * Использует By.id — не xpath.
      */
     public void openSearch() {
         WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(TIMEOUT));
@@ -41,12 +47,8 @@ public class WikipediaHomePage {
             try {
                 driver.findElement(By.id(SEARCH_FIELD)).click();
             } catch (Exception e2) {
-                try {
-                    driver.findElement(By.xpath("//android.widget.EditText[@resource-id='org.wikipedia:id/search_src_text']"))
-                            .click();
-                } catch (Exception e3) {
-                    driver.findElement(By.className("android.widget.EditText")).click();
-                }
+                // fallback: By.className вместо xpath
+                driver.findElement(By.className("android.widget.EditText")).click();
             }
         }
     }
@@ -150,7 +152,7 @@ public class WikipediaHomePage {
 
     /**
      * Прокрутить до появления элемента с заданным текстом.
-     * Использует WebDriverWait вместо Thread.sleep для стабильности.
+     * Использует WebDriverWait вместо Thread.sleep.
      * @param searchText текст элемента, до которого нужно прокрутить
      * @return true если элемент найден после прокрутки
      */
@@ -208,16 +210,17 @@ public class WikipediaHomePage {
 
     /**
      * Открыть меню настроек (три точки).
+     * Использует By.id — не xpath.
      */
     public void openSettings() {
         WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(TIMEOUT));
         try {
-            driver.findElement(By.id("org.wikipedia:id/menu_overflow_button")).click();
+            driver.findElement(By.id(MENU_OVERFLOW)).click();
             wait.until(ExpectedConditions.visibilityOfElementLocated(
-                    By.id("org.wikipedia:id/settings_text")));
+                    By.id(SETTINGS_TEXT)));
         } catch (Exception e) {
             try {
-                driver.findElement(By.id("org.wikipedia:id/action_bar_menu")).click();
+                driver.findElement(By.id(ACTION_BAR_MENU)).click();
             } catch (Exception e2) {
                 System.err.println("Could not open settings: " + e2.getMessage());
             }
@@ -226,17 +229,36 @@ public class WikipediaHomePage {
 
     /**
      * Перейти в настройки языка.
+     * Использует By.id и text-локализацию вместо xpath.
      */
     public void openLanguageSettings() {
         WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(TIMEOUT));
         try {
             openSettings();
-            driver.findElement(By.xpath("//android.widget.TextView[@text='More']"))
-                    .click();
+
+            // Ищем элемент по тексту через By.className + поиск по тексту — не xpath
+            java.util.List<org.openqa.selenium.WebElement> items =
+                    driver.findElements(By.className("android.widget.TextView"));
+            for (org.openqa.selenium.WebElement item : items) {
+                String text = item.getText().trim();
+                if ("More".equals(text) || text.toLowerCase().contains("more")) {
+                    item.click();
+                    break;
+                }
+            }
+
             wait.until(ExpectedConditions.visibilityOfElementLocated(
-                    By.xpath("//android.widget.TextView[contains(@text, 'Language')]")));
-            driver.findElement(By.xpath("//android.widget.TextView[contains(@text, 'Language')]"))
-                    .click();
+                    By.id(SETTINGS_TEXT)));
+
+            // Ищем Language элемент
+            items = driver.findElements(By.className("android.widget.TextView"));
+            for (org.openqa.selenium.WebElement item : items) {
+                String text = item.getText().trim();
+                if (text.toLowerCase().contains("language") || text.toLowerCase().contains("язык")) {
+                    item.click();
+                    break;
+                }
+            }
         } catch (Exception e) {
             System.err.println("Could not open language settings: " + e.getMessage());
         }
@@ -258,7 +280,7 @@ public class WikipediaHomePage {
                 }
             }
             wait.until(ExpectedConditions.invisibilityOfElementLocated(
-                    By.id("org.wikipedia:id/menu_overflow_button")));
+                    By.id(MENU_OVERFLOW)));
         } catch (Exception e) {
             System.err.println("Could not select language: " + e.getMessage());
         }

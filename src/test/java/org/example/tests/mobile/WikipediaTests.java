@@ -179,13 +179,20 @@ public class WikipediaTests extends BaseMobileTest {
         Assert.assertTrue(featuredFound,
                 "Элемент 'Today's featured article' должен быть найден после прокрутки");
 
+        // Дополнительная проверка: элемент должен быть в видимом списке текстов
+        boolean visibleInList = homePage.isElementVisible("Today's featured article");
+        Assert.assertTrue(visibleInList,
+                "Элемент 'Today's featured article' должен быть видим в списке текстов");
+
         // Прокручиваем ещё раз
         homePage.scrollDown();
 
-        // Получаем заголовки после прокрутки и проверяем что они изменились
+        // Получаем заголовки после прокрутки и проверяем что они не пустые
         java.util.List<String> titlesAfter = homePage.getArticleTitles();
         Assert.assertTrue(!titlesAfter.isEmpty(),
                 "Заголовки должны быть получены после прокрутки");
+        Assert.assertTrue(titlesAfter.size() >= titlesBefore.size(),
+                "После прокрутки должно быть не меньше заголовков, чем до");
     }
 
     /**

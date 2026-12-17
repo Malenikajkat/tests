@@ -62,7 +62,7 @@ tests/
 │       ├── tests/
 │       │   ├── web/
 │       │   │   ├── HomePageTests.java        # Тесты главной страницы (6 тестов)
-│       │   │   └── SearchAndFilterTests.java # Тесты поиска и фильтрации (7 тестов)
+│       │   │   └── SearchAndFilterTests.java # Тесты поиска и фильтрации (8 тестов)
 │       │   └── mobile/
 │       │       └── WikipediaTests.java       # Тесты Wikipedia (6 тестов + 3 параметризованных)
 │       └── utils/
@@ -392,7 +392,7 @@ adb shell pm list packages | findstr org.wikipedia
 1. `mvn test` запускает **только веб-тесты** (через конфигурацию в pom.xml). Мобильные тесты запускаются отдельной командой через `testng-mobile.xml`
 2. Мобильные тесты требуют запущенного Appium Server и Android эмулятора
 3. WebDriverManager автоматически управляет версиями ChromeDriver
-4. Тесты используют явные ожидания (Explicit Waits) для стабильности — `Thread.sleep` не используется нигде в коде
+4. Тесты используют явные ожидания (Explicit Waits) для стабильности — `Thread.sleep` не используется нигде в коде, `xpath` не используется в мобильных тестах
 5. Все тесты используют assertions из TestNG для проверки результатов
 6. Мобильные тесты поиска объединены в один параметризованный тест через `@DataProvider` (Java, Python, Google)
 7. Тест `testScrollToElement` использует прокрутку до конкретного элемента с проверкой наличия
@@ -404,6 +404,24 @@ adb shell pm list packages | findstr org.wikipedia
 13. Для запуска нужен только `JAVA_HOME` — конкретный путь к JDK не хардкодится
 14. Все параметры конфигурации вынесены в `config.properties` (BASE_URL, APP_PACKAGE, DEVICE_NAME, APPIUM_PORT и др.)
 15. Мобильный тест `testScrollHomePage` проверяет наличие конкретного элемента после прокрутки
+16. Мобильные тесты используют `By.id` / `By.className` — без `xpath` для стабильности
+17. Тест `testAuthorPageWithTitle` проверяет переход на страницу автора через AuthorPage с проверкой заголовка
+
+## ✅ Проверено на
+
+| Компонент | Версия / Значение |
+|-----------|-------------------|
+| JDK | 17 (Eclipse Adoptium jdk-17.0.13.11-hotspot) |
+| Maven | 3.9.16 |
+| Chrome | последняя (WebDriverManager auto) |
+| Selenium | 4.21.0 |
+| Appium Server | 2.5.0+ |
+| Appium UiAutomator2 Driver | 2.0+ |
+| Android AVD | `android13-wiki` (API 33, Android 13, x86_64) |
+| Wikipedia APK | org.wikipedia (скачан с F-Droid) |
+| Источник APK | https://f-droid.org/packages/org.wikipedia |
+
+> **Проект не требует ручных правок при чистой установке.** `mvn clean install` собирает проект, `mvn test` запускает веб-тесты автоматически. Мобильные тесты требуют только запущенного Appium и эмулятора.
 
 ## 📄 Лицензия
 

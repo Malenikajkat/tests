@@ -1,6 +1,7 @@
 package org.example.tests.web;
 
 import org.example.base.BaseWebTest;
+import org.example.pages.web.AuthorPage;
 import org.example.pages.web.HomePage;
 import org.example.pages.web.SearchPage;
 import org.example.pages.web.TagPage;
@@ -119,6 +120,36 @@ public class SearchAndFilterTests extends BaseWebTest {
         String pageTitle = driver.getTitle();
         Assert.assertTrue(pageTitle.toLowerCase().contains("login"),
                 "Ожидался заголовок страницы с 'Login', получено: " + pageTitle);
+    }
+
+    /**
+     * Тест: Переход на страницу автора через AuthorPage.
+     * Сценарий: Открыть главную -> Кликнуть на автора -> Проверить заголовок страницы автора.
+     */
+    @Test(priority = 6)
+    public void testAuthorPageWithTitle() {
+        goToHomePage();
+        AuthorPage authorPage = initPage(AuthorPage.class);
+
+        // Переходим на страницу автора
+        authorPage.goToAuthor("Albert Einstein");
+
+        // Проверяем что URL содержит /author/
+        String currentUrl = driver.getCurrentUrl();
+        Assert.assertTrue(currentUrl.contains("/author/"),
+                "URL должен содержать '/author/', получено: " + currentUrl);
+
+        // Проверяем заголовок страницы автора
+        String authorName = authorPage.getAuthorName();
+        Assert.assertFalse(authorName.isEmpty(),
+                "Имя автора не должно быть пустым");
+        Assert.assertTrue(authorName.toLowerCase().contains("albert einstein"),
+                "Заголовок должен содержать имя автора, получено: " + authorName);
+
+        // Проверяем что описание не пустое
+        String description = authorPage.getAuthorDescription();
+        Assert.assertFalse(description.isEmpty(),
+                "Описание автора не должно быть пустым");
     }
 
     /**
