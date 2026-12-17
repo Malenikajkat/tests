@@ -8,7 +8,12 @@
             <class name="org.example.tests.web.SearchAndFilterTests"/>
         </classes>
     </test>
-    <test name="Mobile Tests">
+    <!--
+        Mobile tests are disabled by default to prevent failures on machines without Appium.
+        To enable mobile tests, change enabled="false" to enabled="true".
+        Requires: running Appium Server + Android emulator with Wikipedia APK installed.
+    -->
+    <test name="Mobile Tests" enabled="false">
         <classes>
             <class name="org.example.tests.mobile.WikipediaTests"/>
         </classes>

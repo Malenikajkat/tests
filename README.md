@@ -34,6 +34,8 @@
 | Selenium WebDriver | 4.21.0 | Веб-автоматизация |
 | TestNG | 7.10.0 | Фреймворк для тестирования |
 | Appium Java Client | 8.5.0 | Мобильная автоматизация |
+| Appium Server | 2.5+ | Сервер автоматизации (проверено на 2.5.0) |
+| Appium UiAutomator2 Driver | 2.0+ | Драйвер для Android (uiautomator2) |
 | WebDriverManager | 5.8.0 | Автоматическая загрузка драйверов браузера |
 | Logback | 1.5.3 | Логирование |
 
@@ -114,18 +116,29 @@ mvn clean install
 ### 3. Настройка Appium (для мобильных тестов)
 
 ```powershell
-# Установка Appium через npm
+# Установка Appium через npm (версия 2.x)
 npm install -g appium
 
 # Проверка версии Appium
-appium --version
+appium -- version
+# Ожидаемый вывод: 2.5.0 (или новее)
+# Минимальная версия: 2.0
 
 # Установка драйвера UiAutomator2
 appium driver install uiautomator2
 
+# Проверка установленного драйвера
+appium driver list
+# Ожидаемый вывод:
+# Installed drivers:
+# - uiautomator2: 2.x.x @ C:\...\AppData\Roaming\npm\node_modules\appium\node_modules\@appium\uiautomator2
+
 # Запуск Appium Server (в отдельной консоли)
 appium
-```
+# Ожидаемый вывод:
+# [Appium] Welcome to Appium v2.x.x
+# [Appium] Non-default server args:
+# [Appium] Appium REST http interface listener started on http://0.0.0.0:4723
 
 ### 4. Настройка Android эмулятора
 
