@@ -180,11 +180,11 @@ public class WikipediaHomePage {
 
             // Найти и нажать "Settings"
             wait.until(ExpectedConditions.visibilityOfElementLocated(
-                    By.accessibilityId("Settings"))).click();
+                    By.xpath("//*[@content-desc='Settings']"))).click();
 
             // Найти и нажать "Language"
             wait.until(ExpectedConditions.visibilityOfElementLocated(
-                    By.accessibilityId("Language"))).click();
+                    By.xpath("//*[@content-desc='Language']"))).click();
         } catch (Exception e) {
             // Fallback: попробовать через поиск языка
             try {
