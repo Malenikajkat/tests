@@ -18,10 +18,12 @@
 
 Проект содержит автоматизированные тесты для:
 
-1. **Веб-приложения** — [quotes.toscrape.com](https://quotes.toscrape.com) (демо-сайт с цитатами)
+1. **Веб-приложения** — [quotes.toscrape.com](https://quotes.toscrape.com) (демо-сайт с цитатами, не требует авторизации, стабилен)
 2. **Мобильного приложения** — Wikipedia Android app
 
 Тесты реализованы с использованием паттерна Page Object Model (POM) и фреймворка TestNG.
+
+> **Почему quotes.toscrape.com?** Это публичный демо-сайт специально создан для тестирования автотестов. Не требует регистрации, авторизации или API-ключей, стабилен и предсказуем — идеально подходит для демонстрации автоматизации веб-тестирования.
 
 ## 🛠 Технологии
 
@@ -58,9 +60,9 @@ tests/
 │       ├── tests/
 │       │   ├── web/
 │       │   │   ├── HomePageTests.java        # Тесты главной страницы (6 тестов)
-│       │   │   └── SearchAndFilterTests.java # Тесты поиска и фильтрации (6 тестов)
+│       │   │   └── SearchAndFilterTests.java # Тесты поиска и фильтрации (7 тестов)
 │       │   └── mobile/
-│       │       └── WikipediaTests.java       # Тесты Wikipedia (8 тестов + DataProvider)
+│       │       └── WikipediaTests.java       # Тесты Wikipedia (9 тестов + DataProvider)
 │       └── utils/
 │           ├── WaitUtils.java                # Утилиты для ожиданий
 │           └── ConfigLoader.java             # Загрузка конфигурации из properties
@@ -99,8 +101,8 @@ cd tests
 ### 2. Установка зависимостей
 
 ```powershell
-# Установите JAVA_HOME перед запуском
-$env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
+# Установите JAVA_HOME (укажите путь к вашей JDK)
+$env:JAVA_HOME = "<путь_к_вашей_JDK>"
 
 # Проверка версии Maven
 mvn -v
@@ -147,14 +149,19 @@ adb install wikipedia.apk
 
 ## ▶️ Запуск веб-тестов
 
+> **Важно:** `mvn test` запускает **только веб-тесты** (через конфигурацию в pom.xml). Мобильные тесты запускаются отдельной командой — для них нужен запущенный Appium Server и Android эмулятор.
+
 ### Через Maven:
 
 ```powershell
-# Установите JAVA_HOME перед запуском
-$env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
+# Установите JAVA_HOME (укажите путь к вашей JDK)
+$env:JAVA_HOME = "<путь_к_вашей_JDK>"
 
-# Запуск всех веб-тестов
+# Запуск всех веб-тестов (по умолчанию через pom.xml)
 mvn test
+
+# Проверка версии Maven и Java
+mvn -v
 
 # Запуск только веб-тестов
 mvn test -DsuiteXmlFile=src/test/resources/testng-web.xml
@@ -168,7 +175,9 @@ mvn test -Dtest=HomePageTests#testHomePageDisplaysQuotes
 1. Откройте `src/test/resources/testng-web.xml`
 2. Нажмите правой кнопкой мыши → Run 'testng-web.xml'
 
-### Доступные веб-тесты:
+### Доступные веб-тесты (13 тестов):
+
+**HomePageTests (6 тестов):**
 
 | № | Тест | Описание |
 |---|------|----------|
@@ -176,11 +185,18 @@ mvn test -Dtest=HomePageTests#testHomePageDisplaysQuotes
 | 2 | `testHomePageDisplaysAuthors` | Проверка отображения авторов |
 | 3 | `testHomePageDisplaysTags` | Проверка отображения тегов |
 | 4 | `testNextPageNavigation` | Проверка навигации на следующую страницу |
-| 5 | `testSearchByKeyword` | Параметризованный поиск по ключевым словам (life, love, humor) через @DataProvider |
-| 6 | `testSearchWithEnterKey` | Поиск с нажатием Enter |
-| 7 | `testFilterByTag` | Фильтрация по тегу "humor" |
-| 8 | `testFilterByTagLife` | Фильтрация по тегу "life" |
-| 9 | `testLoginPageOpensCorrectly` | Проверка перехода на страницу логина (URL + заголовок) |
+| 5 | `testAuthorPageLoads` | Переход на страницу автора (Albert Einstein) |
+| 6 | `testAuthorDescriptionDisplayed` | Проверка описания автора (Jane Austen) |
+
+**SearchAndFilterTests (7 тестов, 1 параметризованный с @DataProvider):**
+
+| № | Тест | Описание |
+|---|------|----------|
+| 7 | `testSearchByKeyword` | Параметризованный поиск: life, love, humor (3 теста через @DataProvider) |
+| 8 | `testSearchWithEnterKey` | Поиск с нажатием Enter |
+| 9 | `testFilterByTag` | Фильтрация по тегу "humor" |
+| 10 | `testFilterByTagLife` | Фильтрация по тегу "life" |
+| 11 | `testLoginPageOpensCorrectly` | Проверка перехода на страницу логина (URL + заголовок) |
 
 ## 📱 Запуск мобильных тестов
 
@@ -192,8 +208,8 @@ mvn test -Dtest=HomePageTests#testHomePageDisplaysQuotes
 ### Запуск:
 
 ```powershell
-# Установите JAVA_HOME перед запуском
-$env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
+# Установите JAVA_HOME (укажите путь к вашей JDK)
+$env:JAVA_HOME = "<путь_к_вашей_JDK>"
 
 # Запуск всех мобильных тестов
 mvn test -DsuiteXmlFile=src/test/resources/testng-mobile.xml
@@ -207,7 +223,7 @@ mvn test -Dtest=WikipediaTests#testWikipediaHomePageLoads
 1. Откройте `src/test/resources/testng-mobile.xml`
 2. Нажмите правой кнопкой мыши → Run 'testng-mobile.xml'
 
-### Доступные мобильные тесты:
+### Доступные мобильные тесты (9 тестов):
 
 | № | Тест | Описание |
 |---|------|----------|
@@ -219,7 +235,7 @@ mvn test -Dtest=WikipediaTests#testWikipediaHomePageLoads
 | 6 | `testScrollToElement` | Прокрутка до конкретного элемента "Featured article" с проверкой |
 | 7 | `testLanguageChange` | Смена языка на русский, поиск "Космос", проверка результата |
 | 8 | `testSearchGoogleArticle` | Поиск статьи "Google" и проверка заголовка |
-| 9 | `testSearchWithDataProvider` | Параметризованный поиск через @DataProvider |
+| 9 | `testSearchWithDataProvider` | Параметризованный поиск через @DataProvider (5 запросов) |
 
 ### Типовая ошибка: тест падает на WikipediaHomePage
 
@@ -243,12 +259,14 @@ mvn test -Dtest=WikipediaTests#testWikipediaHomePageLoads
 ## 📊 Запуск всех тестов
 
 ```powershell
-# Установите JAVA_HOME перед запуском
-$env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
+# Установите JAVA_HOME (укажите путь к вашей JDK)
+$env:JAVA_HOME = "<путь_к_вашей_JDK>"
 
 # Запуск веб + мобильных тестов
 mvn test -DsuiteXmlFile=src/test/resources/testng-all.xml
 ```
+
+> **Примечание:** `mvn test` (без параметров) запускает только веб-тесты через pom.xml. Мобильные тесты требуют запущенного Appium Server и Android эмулятора.
 
 ## 📈 Отчёты
 
@@ -261,8 +279,10 @@ mvn test -DsuiteXmlFile=src/test/resources/testng-all.xml
 
 Пример строки из HTML-отчёта:
 ```
-Tests: 15, Failures: 0, Errors: 0, Skipped: 0
+Tests: 13, Failures: 0, Errors: 0, Skipped: 0
 ```
+
+> Для всех тестов (веб + мобильные): `Tests: 22, Failures: 0, Errors: 0, Skipped: 0`
 
 ### Скриншоты мобильных тестов:
 
@@ -325,7 +345,7 @@ adb install wikipedia.apk
 
 ## 📝 Примечания
 
-1. Веб-тесты запускаются автоматически при выполнении `mvn test` (через конфигурацию в pom.xml)
+1. `mvn test` запускает **только веб-тесты** (через конфигурацию в pom.xml). Мобильные тесты запускаются отдельной командой через `testng-mobile.xml`
 2. Мобильные тесты требуют запущенного Appium Server и Android эмулятора
 3. WebDriverManager автоматически управляет версиями ChromeDriver
 4. Тесты используют явные ожидания (Explicit Waits) для стабильности — `Thread.sleep` не используется
@@ -337,6 +357,7 @@ adb install wikipedia.apk
 10. При падении мобильного теста автоматически делается скриншот в `target/screenshots/`
 11. Переход по ссылке Login проверяет URL и заголовок страницы
 12. Скриншоты при падении сохраняются в `target/screenshots/failure_<testName>.png`
+13. Для запуска нужен только `JAVA_HOME` — конкретный путь к JDK не хардкодится
 
 ## 📄 Лицензия
 

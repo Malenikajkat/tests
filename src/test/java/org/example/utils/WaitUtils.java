@@ -37,6 +37,14 @@ public class WaitUtils {
     }
 
     /**
+     * Ожидание кликабельности элемента.
+     */
+    public WebElement waitForElementClickable(By locator) {
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(DEFAULT_TIMEOUT));
+        return wait.until(ExpectedConditions.elementToBeClickable(locator));
+    }
+
+    /**
      * Ожидание загрузки страницы (document.readyState === 'complete').
      */
     public void waitForPageLoaded() {
