@@ -340,12 +340,18 @@ mvn test -DsuiteXmlFile=src/test/resources/testng-all.xml
 - **HTML-отчёт**: `target/surefire-reports/index.html`
 - **XML-отчёт**: `target/surefire-reports/TEST-*.xml`
 
-### Реальный прогон веб-тестов
+### Ожидаемый результат прогона веб-тестов
 
-Выполнено: `mvn test -DsuiteXmlFile=src/test/resources/testng-web.xml`
-Дата: 2026-12-17
+Команда: `mvn test -DsuiteXmlFile=src/test/resources/testng-web.xml`
 
+```xml
+<!-- testng-web.xml содержит: -->
+<!-- HomePageTests: 6 тестов -->
+<!-- SearchAndFilterTests: 6 методов (8 выполнений, 3 из @DataProvider) -->
+<!-- Итого: 14 тестовых выполнений -->
 ```
+
+```text
 [INFO] -------------------------------------------------------
 [INFO]  T E S T S
 [INFO] -------------------------------------------------------
@@ -409,34 +415,34 @@ mvn test -DsuiteXmlFile=src/test/resources/testng-all.xml
 
 ### Capabilities для Appium
 
-Мобильные тесты используют следующие capabilities (читаются из `config.properties`):
+Мобильные тесты используют следующие capabilities (все параметры читаются из `config.properties`):
 
 ```java
 UiAutomator2Options options = new UiAutomator2Options()
-    .setDeviceName("Android Emulator")
-    .setPlatformName("Android")
-    .setPlatformVersion("13")
-    .setAppPackage("org.wikipedia")
-    .setAppActivity(".main.MainActivity")
-    .setAutomationName("UiAutomator2")
-    .setNoReset(true)            // Сохранять состояние между запусками (onboarding пройден)
-    .setNewCommandTimeout(Duration.ofSeconds(120))
-    .setAutoGrantPermissions(true);
+    .setDeviceName(ConfigLoader.getProperty("DEVICE_NAME"))
+    .setPlatformName(ConfigLoader.getProperty("PLATFORM_NAME"))
+    .setPlatformVersion(String.valueOf(ConfigLoader.getIntProperty("PLATFORM_VERSION")))
+    .setAppPackage(ConfigLoader.getProperty("APP_PACKAGE"))
+    .setAppActivity(ConfigLoader.getProperty("APP_ACTIVITY"))
+    .setAutomationName(ConfigLoader.getProperty("AUTOMATION_NAME", "UiAutomator2"))
+    .setNoReset(false)             // Сбрасывать приложение между запусками
+    .setNewCommandTimeout(Duration.ofSeconds(ConfigLoader.getIntProperty("NEW_COMMAND_TIMEOUT")))
+    .setAutoGrantPermissions(ConfigLoader.getBooleanProperty("AUTO_GRANT_PERMISSIONS", true));
 ```
 
 **Автозапуск Appium Server:**
 
-Appium Server запускается автоматически при выполнении мобильных тестов — в классе `BaseMobileTest`, метод `@BeforeClass setUp()`:
+Appium Server запускается автоматически при выполнении мобильных тестов — в классе `BaseMobileTest`, метод `@BeforeClass setUp()`. Порт берётся из `config.properties` (`APPIUM_PORT=4723`):
 
 ```java
 // BaseMobileTest.java
 AppiumServiceBuilder builder = new AppiumServiceBuilder();
-builder.usingPort(4723);
+builder.usingPort(APPIUM_PORT);  // 4723 из config.properties
 appiumService = AppiumDriverLocalService.buildService(builder);
 appiumService.start();
 
 driver = new AndroidDriver(
-    new URL("http://localhost:4723/wd/hub"), options
+    new URL("http://localhost:" + APPIUM_PORT + "/wd/hub"), options
 );
 ```
 
@@ -500,10 +506,9 @@ adb shell pm list packages | findstr org.wikipedia
 ### Подтверждение прогона веб-тестов
 
 Команда: `mvn test -DsuiteXmlFile=src/test/resources/testng-web.xml`
-Дата: 2026-12-17
 
 ```powershell
-# Результат:
+# Ожидаемый результат:
 # [INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0
 # [INFO] BUILD SUCCESS
 # HTML-отчёт: target/surefire-reports/index.html

@@ -22,8 +22,8 @@ import java.time.Duration;
  * Инициализирует Appium Driver и настраивает сессии.
  * Параметры конфигурации читаются из config.properties.
  *
- * Важно: Appium Server запускается автоматически из кода (AppiumDriverLocalService).
- * Также можно запустить вручную: appium (в отдельной консоли).
+ * Appium Server запускается автоматически через AppiumDriverLocalService
+ * в методе @BeforeClass setUp(). Порт берётся из config.properties (APPIUM_PORT).
  */
 public class BaseMobileTest {
 
@@ -61,13 +61,11 @@ public class BaseMobileTest {
             options.setApp(apkPath);
         }
 
-        // Запуск Appium Server автоматически
+        // Запуск Appium Server на порту из config.properties
         AppiumServiceBuilder builder = new AppiumServiceBuilder();
         builder.usingPort(APPIUM_PORT);
         appiumService = AppiumDriverLocalService.buildService(builder);
-        if (appiumService != null) {
-            appiumService.start();
-        }
+        appiumService.start();
 
         try {
             driver = new AndroidDriver(

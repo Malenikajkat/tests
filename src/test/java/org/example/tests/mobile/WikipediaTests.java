@@ -75,16 +75,24 @@ public class WikipediaTests extends BaseMobileTest {
 
     /**
      * Тест М1: Проверка что главный экран Wikipedia загружается.
-     * Сценарий: Запустить приложение -> Проверить что главный экран отображается.
+     * Сценарий: Запустить приложение -> Дождаться search_container_search -> Проверить.
+     *
+     * Onboarding обрабатывается в BaseMobileTest.setUp() через dismissOnboardingIfNeeded().
+     * Этот тест проверяет, что главный экран доступен.
      */
     @Test(priority = 1, enabled = true)
     public void testWikipediaHomePageLoads() {
         ensureDriverAvailable();
 
+        // Ждём появления search_container_search — надёжный индикатор главного экрана
         WebDriverWait wait = createDefaultWait();
-        wait.until(driver1 ->
-                driver1.findElements(By.className("android.widget.TextView")).size() > 3
-        );
+        wait.until(ExpectedConditions.visibilityOfElementLocated(
+                By.id("org.wikipedia:id/search_container_search")));
+
+        // Дополнительная проверка: на главной должны быть элементы
+        List<WebElement> textViews = driver.findElements(By.className("android.widget.TextView"));
+        Assert.assertTrue(textViews.size() > 3,
+                "На главной странице должны быть элементы, найдено: " + textViews.size());
 
         WikipediaHomePage homePage = new WikipediaHomePage(driver);
         boolean isLoaded = homePage.isHomePageLoaded();

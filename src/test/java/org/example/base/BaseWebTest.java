@@ -10,6 +10,8 @@ import org.openqa.selenium.support.PageFactory;
 import org.testng.annotations.AfterClass;
 import org.testng.annotations.BeforeClass;
 
+import java.time.Duration;
+
 /**
  * Базовый класс для веб-тестов. Инициализирует и закрывает WebDriver.
  * Параметры конфигурации читаются из config.properties.
@@ -20,6 +22,11 @@ public class BaseWebTest {
     protected WaitUtils waitUtils;
 
     protected static final String BASE_URL = ConfigLoader.getProperty("BASE_URL");
+    // Таймауты для сетевых операций — quotes.toscrape.com может отвечать 5–10 с
+    protected static final Duration PAGE_LOAD_TIMEOUT = Duration.ofSeconds(
+            ConfigLoader.getIntProperty("PAGE_LOAD_TIMEOUT"));
+    protected static final Duration COMMAND_TIMEOUT = Duration.ofSeconds(
+            ConfigLoader.getIntProperty("DEFAULT_TIMEOUT"));
 
     @BeforeClass
     public void setUp() {
@@ -31,6 +38,9 @@ public class BaseWebTest {
         options.addArguments("--lang=en_US");
         driver = new ChromeDriver(options);
         driver.manage().window().maximize();
+        // Явные таймауты для сетевых операций
+        driver.manage().timeouts().pageLoadTimeout(PAGE_LOAD_TIMEOUT);
+        driver.manage().timeouts().implicitlyWait(COMMAND_TIMEOUT);
         waitUtils = new WaitUtils(driver);
     }
 
