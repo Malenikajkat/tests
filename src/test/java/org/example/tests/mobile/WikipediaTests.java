@@ -1,6 +1,7 @@
 package org.example.tests.mobile;
 
 import org.example.base.BaseMobileTest;
+import org.example.pages.mobile.WikipediaArticlePage;
 import org.example.pages.mobile.WikipediaHomePage;
 import org.example.pages.mobile.WikipediaSearchPage;
 import org.openqa.selenium.By;
@@ -125,7 +126,9 @@ public class WikipediaTests extends BaseMobileTest {
         wait.until(ExpectedConditions.invisibilityOfElementLocated(
                 By.id("org.wikipedia:id/search_src_text")));
 
-        String articleTitle = searchPage.getCurrentArticleTitle();
+        // Используем WikipediaArticlePage для получения заголовка статьи
+        WikipediaArticlePage articlePage = new WikipediaArticlePage(driver);
+        String articleTitle = articlePage.getArticleTitle();
 
         Assert.assertFalse(articleTitle.isEmpty(),
                 "Заголовок статьи не должен быть пустым для запроса '" + query + "'");
@@ -202,14 +205,16 @@ public class WikipediaTests extends BaseMobileTest {
         wait.until(ExpectedConditions.invisibilityOfElementLocated(
                 By.id("org.wikipedia:id/search_src_text")));
 
-        String articleTitle = searchPage.getCurrentArticleTitle();
+        // Используем WikipediaArticlePage для получения заголовка статьи
+        WikipediaArticlePage articlePage = new WikipediaArticlePage(driver);
+        String articleTitle = articlePage.getArticleTitle();
 
         Assert.assertFalse(articleTitle.isEmpty(),
                 "Заголовок статьи не должен быть пустым");
         Assert.assertTrue(articleTitle.toLowerCase().contains("java"),
                 "Заголовок статьи должен содержать 'Java', получено: " + articleTitle);
 
-        searchPage.pressBack();
+        articlePage.pressBack();
     }
 
     /**
@@ -263,7 +268,9 @@ public class WikipediaTests extends BaseMobileTest {
             wait.until(ExpectedConditions.invisibilityOfElementLocated(
                     By.id("org.wikipedia:id/search_src_text")));
 
-            String articleTitle = searchPage.getCurrentArticleTitle();
+            // Используем WikipediaArticlePage для получения заголовка статьи
+            WikipediaArticlePage articlePage = new WikipediaArticlePage(driver);
+            String articleTitle = articlePage.getArticleTitle();
 
             Assert.assertFalse(articleTitle.isEmpty(),
                     "Заголовок статьи на русском языке не должен быть пустым");

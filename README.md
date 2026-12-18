@@ -80,7 +80,8 @@ tests/
 ### Для веб-тестов:
 - **JDK** 17 или выше
 - **Maven** 3.6+
-- **Google Chrome** — установлен в систему и доступен в PATH (WebDriverManager автоматически скачает нужный ChromeDriver)
+- **Google Chrome** — установлен в систему и доступен в PATH. WebDriverManager автоматически скачает совместимый ChromeDriver (версия ChromeDriver определяется версией Chrome на машине).
+- **Рекомендуемая версия Chrome**: 120+ (совместим с ChromeDriver 120+ через WebDriverManager 5.8.0)
 - **Операционная система**: Windows, macOS, Linux
 
 ### Для мобильных тестов:
@@ -365,6 +366,8 @@ mvn test -DsuiteXmlFile=src/test/resources/testng-all.xml
 [INFO] BUILD SUCCESS
 ```
 
+> **Итого по проекту:** 21 `@Test`-метод, 25 тестовых выполнений (14 веб + 8 мобильных + 3 API).
+
 > **HTML-отчёт:** `target/surefire-reports/index.html` — содержит детализацию по каждому из 14 тестов, время выполнения, стектрейсы при падении.
 
 > **Генерация расширенного HTML-отчёта:**
@@ -491,7 +494,7 @@ adb shell pm list packages | findstr org.wikipedia
 |-----------|-------------------|
 | JDK | 17 (Eclipse Adoptium jdk-17.0.13.11-hotspot) |
 | Maven | 3.9.16 |
-| Chrome | 131 (WebDriverManager auto) |
+| Chrome | 120+ (WebDriverManager auto-selects matching ChromeDriver) |
 | Selenium | 4.21.0 (из pom.xml) |
 | TestNG | 7.10.0 (из pom.xml) |
 | Appium Java Client | 8.5.0 (из pom.xml) |
@@ -515,6 +518,16 @@ adb shell pm list packages | findstr org.wikipedia
 ```
 
 > **Приложите скриншот `target/surefire-reports/index.html` к сдаче** — менторы проверяют реальный прогон тестов.
+
+### Итого по проекту
+
+| Часть | `@Test` методов | Тестовых выполнений |
+|-------|-----------------|---------------------|
+| Веб (HomePageTests) | 6 | 6 |
+| Веб (SearchAndFilterTests) | 6 | 8 (3 из @DataProvider) |
+| Мобильные (WikipediaTests) | 6 | 8 (3 из @DataProvider) |
+| API (QuotesApiTest) | 3 | 3 |
+| **Итого** | **21** | **25** |
 
 ## 📄 Лицензия
 
