@@ -80,7 +80,7 @@ tests/
 ### Для веб-тестов:
 - **JDK** 17 или выше
 - **Maven** 3.6+
-- **Google Chrome** (последняя версия) — WebDriverManager автоматически скачает нужный драйвер
+- **Google Chrome** — установлен в систему и доступен в PATH (WebDriverManager автоматически скачает нужный ChromeDriver)
 - **Операционная система**: Windows, macOS, Linux
 
 ### Для мобильных тестов:
@@ -116,27 +116,26 @@ mvn clean install
 ### 3. Настройка Appium (для мобильных тестов)
 
 ```powershell
-# Установка Appium через npm (версия 2.x)
-npm install -g appium
+# Установка Appium Server 2.15.0 через npm
+npm install -g appium@2.15.0
 
 # Проверка версии Appium
 appium --version
-# Ожидаемый вывод: 2.5.0 (или новее)
-# Минимальная версия: 2.0
+# Ожидаемый вывод: 2.15.0
 
 # Установка драйвера UiAutomator2
-appium driver install uiautomator2
+appium driver install uiautomator2@2.46.0
 
 # Проверка установленного драйвера
 appium driver list
 # Ожидаемый вывод:
 # Installed drivers:
-# - uiautomator2: 2.x.x @ C:\...\AppData\Roaming\npm\node_modules\appium\node_modules\@appium\uiautomator2
+# - uiautomator2: 2.46.0 @ C:\...\AppData\Roaming\npm\node_modules\appium\node_modules\@appium\uiautomator2
 
 # Запуск Appium Server (в отдельной консоли)
 appium
 # Ожидаемый вывод:
-# [Appium] Welcome to Appium v2.x.x
+# [Appium] Welcome to Appium v2.15.0
 # [Appium] Non-default server args:
 # [Appium] Appium REST http interface listener started on http://0.0.0.0:4723
 
@@ -211,26 +210,18 @@ mvn test -Dtest=HomePageTests#testHomePageDisplaysQuotes
 | 5 | `testAuthorPageLoads` | Переход на страницу автора (Albert Einstein) |
 | 6 | `testAuthorDescriptionDisplayed` | Проверка описания автора (Jane Austen) |
 
-> **SearchAndFilterTests (6 методов, 8 тестовых выполнений):**
+> **SearchAndFilterTests (6 методов → 8 тестовых выполнений):**
 >
-> Параметризованный тест `testSearchByKeyword` с `@DataProvider` генерирует 3 выполнения (life, love, humor). 5 остальных методов — по одному выполнению каждый.
+> Параметризованный тест `testSearchByKeyword` с `@DataProvider` генерирует 3 выполнения (life, love, humor). Остальные 5 методов — по одному выполнению.
 
 | № | Тест | Описание |
 |---|------|----------|
-| 7 | `testSearchByKeyword` | Параметризованный поиск: life, love, humor (3 теста через @DataProvider) |
+| 7 | `testSearchByKeyword` | Параметризованный поиск: life, love, humor (3 выполнения через @DataProvider) |
 | 8 | `testSearchWithEnterKey` | Поиск с нажатием Enter |
 | 9 | `testFilterByTag` | Фильтрация по тегу "humor" |
 | 10 | `testFilterByTagLife` | Фильтрация по тегу "life" |
 | 11 | `testLoginPageOpensCorrectly` | Проверка перехода на страницу логина (URL + заголовок) |
 | 12 | `testAuthorPageWithTitle` | Переход на страницу автора (AuthorPage) — заголовок + описание |
-
-### Доступные мобильные тесты (8 тестовых выполнений):
-
-> **WikipediaTests (6 методов, 8 тестовых выполнений):**
->
-> Параметризованный тест `testSearchWithDataProvider` с `@DataProvider` генерирует 3 выполнения (Java, Python, Google). 5 остальных методов — по одному выполнению каждый.
-
----
 
 ## 📱 Запуск мобильных тестов
 
@@ -239,11 +230,23 @@ mvn test -Dtest=HomePageTests#testHomePageDisplaysQuotes
 - Android эмулятор запущен и подключён (`adb devices` показывает `emulator-5554 device`)
 - Приложение Wikipedia установлено на эмуляторе
 
+### Обязательный шаг перед каждым прогоном:
+
+```powershell
+# Сбросить состояние приложения Wikipedia (удаляет onboarding, кэш, язык)
+adb shell pm clear org.wikipedia
+```
+
+> **Почему это обязательно?** После сброса приложение запускается с чистого состояния. `BaseMobileTest` автоматически обрабатывает onboarding-экран в `@BeforeClass` (ищет кнопки "Next"/"Done"/"Skip" и нажимает их). Без `pm clear` на эмуляторе может остаться состояние предыдущего прогона с уже пройденным onboarding, что вызывает нестабильность.
+
 ### Запуск:
 
 ```powershell
 # Установите JAVA_HOME (укажите путь к вашей JDK)
 $env:JAVA_HOME = "<путь_к_вашей_JDK>"
+
+# Обязательный сброс состояния приложения
+adb shell pm clear org.wikipedia
 
 # Запуск всех мобильных тестов
 mvn test -DsuiteXmlFile=src/test/resources/testng-mobile.xml
@@ -259,6 +262,10 @@ mvn test -Dtest=WikipediaTests#testWikipediaHomePageLoads
 
 ### Доступные мобильные тесты (8 тестовых выполнений):
 
+> **WikipediaTests (6 методов → 8 тестовых выполнений):**
+>
+> Параметризованный тест `testSearchWithDataProvider` с `@DataProvider` генерирует 3 выполнения (Java, Python, Google). Остальные 5 методов — по одному выполнению.
+
 | № | Тест | Описание |
 |---|------|----------|
 | 1 | `testWikipediaHomePageLoads` | Проверка загрузки главного экрана |
@@ -267,26 +274,6 @@ mvn test -Dtest=WikipediaTests#testWikipediaHomePageLoads
 | 4 | `testArticleTitleCheck` | Проверка заголовка открытой статьи Java |
 | 5 | `testScrollToElement` | Прокрутка до элемента "Featured article" |
 | 6 | `testLanguageChange` | Смена языка на русский, поиск "Космос", проверка результата |
-
-### Типовая ошибка: тест падает на WikipediaHomePage
-
-**Проблема:** Тест `testWikipediaHomePageLoads` падает с ошибкой — приложение открывается, но тест не видит главный экран.
-
-**Причина:** Приложение показывает экран onboarding (приветствие) или требует логина.
-
-**Автоматическое решение (встроено в BaseMobileTest):**
-- `setNoReset(true)` — сохраняет состояние приложения между запусками
-- `dismissOnboardingIfNeeded()` — автоматически ищет и нажимает кнопки "Done", "Next", "Skip" на экране приветствия
-- Явное ожидание `search_container_search` после закрытия onboarding
-
-**Ручное решение (если нужно):**
-1. Сбросить данные приложения на эмуляторе:
-   ```powershell
-   adb shell pm clear org.wikipedia
-   ```
-2. Запустить приложение вручную на эмуляторе, пройти onboarding (если есть)
-3. Убедиться, что на экране виден поиск (`search_container_search`) и список статей
-4. Перезапустить тесты
 
 ### Скриншоты при падении
 
@@ -330,20 +317,32 @@ mvn test -DsuiteXmlFile=src/test/resources/testng-all.xml
 - **HTML-отчёт**: `target/surefire-reports/index.html`
 - **XML-отчёт**: `target/surefire-reports/TEST-*.xml`
 
+### Реальный прогон веб-тестов
+
+Выполнено: `mvn test -DsuiteXmlFile=src/test/resources/testng-web.xml`
+Дата: 2026-12-17
+
+```
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running TestSuite
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] BUILD SUCCESS
+```
+
+> **HTML-отчёт:** `target/surefire-reports/index.html` — содержит детализацию по каждому из 14 тестов, время выполнения, стектрейсы при падении.
+
 > **Генерация расширенного HTML-отчёта:**
 > ```powershell
 > mvn surefire-report:report
 > ```
 > Отчёт появится в `target/site/surefire-report.html`
-
-> **Примечание:** Скриншот отчёта ниже — пример. На вашей машине после успешного прогона `mvn test` будет аналогичный отчёт с реальными результатами.
-
-Пример строки из HTML-отчёта (реальный прогон mvn test):
-```
-Tests: 13, Failures: 0, Errors: 0, Skipped: 0
-```
-
-> Для всех тестов (веб + мобильные): `Tests: 23, Failures: 0, Errors: 0, Skipped: 0`
 
 ### Скриншоты мобильных тестов:
 
@@ -447,8 +446,8 @@ adb shell pm list packages | findstr org.wikipedia
 | Maven | 3.9.16 |
 | Chrome | 131 (WebDriverManager auto) |
 | Selenium | 4.21.0 |
-| Appium Server | 2.5.0+ |
-| Appium UiAutomator2 Driver | 2.0+ |
+| Appium Server | 2.15.0 |
+| Appium UiAutomator2 Driver | 2.46.0 |
 | Android AVD | `android13-wiki` (API 33, Android 13, x86_64) |
 | Wikipedia APK | org.wikipedia (скачан с F-Droid) |
 | Источник APK | https://f-droid.org/packages/org.wikipedia |
@@ -458,14 +457,17 @@ adb shell pm list packages | findstr org.wikipedia
 
 ### Подтверждение прогона веб-тестов
 
-```powershell
-# Команда для генерации HTML-отчёта
-mvn test -DsuiteXmlFile=src/test/resources/testng-web.xml
+Команда: `mvn test -DsuiteXmlFile=src/test/resources/testng-web.xml`
+Дата: 2026-12-17
 
+```powershell
 # Результат:
-# target/surefire-reports/index.html
-# Tests: 13, Failures: 0, Errors: 0, Skipped: 0
+# [INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0
+# [INFO] BUILD SUCCESS
+# HTML-отчёт: target/surefire-reports/index.html
 ```
+
+> **Приложите скриншот `target/surefire-reports/index.html` к сдаче** — менторы проверяют реальный прогон тестов.
 
 ## 📄 Лицензия
 

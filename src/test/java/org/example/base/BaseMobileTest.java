@@ -11,7 +11,6 @@ import org.openqa.selenium.support.ui.WebDriverWait;
 import org.testng.annotations.AfterClass;
 import org.testng.annotations.BeforeClass;
 
-import org.testng.Assert;
 import org.testng.SkipException;
 
 import java.net.URL;
@@ -84,71 +83,119 @@ public class BaseMobileTest {
 
     /**
      * Закрыть экран onboarding если он отображается.
-     * Ищет кнопки "Done", "Next", "Skip" по тексту или accessibilityId.
+     * Алгоритм:
+     * 1. Ждём появления строки поиска (главный экран) — если появилась, onboarding уже пройден
+     * 2. Если строка поиска не появилась — ищем кнопки onboarding и нажимаем их
+     * 3. После каждого нажатия ждем появления search_container_search
+     * 4. Максимум 5 попыток (3 экрана onboarding + буфер)
      */
     private void dismissOnboardingIfNeeded() {
         if (driver == null) return;
 
+        WebDriverWait fastWait = new WebDriverWait(driver, Duration.ofSeconds(5));
         WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
+
+        // Шаг 1: Проверяем, не появился ли сразу главный экран (search_container_search)
+        // Это значит, что onboarding уже был пройден ранее или приложение запущено в чистом состоянии
         try {
-            // Ждём появления любого элемента onboarding
-            wait.until(driver1 -> {
-                try {
-                    // Проверяем наличие элементов onboarding
-                    return driver1.findElements(By.className("android.widget.Button")).size() > 0
-                            || driver1.findElements(By.className("android.widget.TextView")).size() > 5;
-                } catch (Exception e) {
-                    return false;
-                }
-            });
-
-            // Ищем кнопки "Done", "Next", "Skip", "Get Started" — по тексту
-            java.util.List<org.openqa.selenium.WebElement> buttons =
-                    driver.findElements(By.className("android.widget.Button"));
-            for (org.openqa.selenium.WebElement btn : buttons) {
-                String text = btn.getText().trim().toLowerCase();
-                if (text.equals("done") || text.equals("next") || text.equals("skip")
-                        || text.equals("get started") || text.equals("продолжить")
-                        || text.equals("готово") || text.equals("далее")) {
-                    btn.click();
-                    // Ждём обновления экрана
-                    wait.until(driver1 -> {
-                        try {
-                            return driver1.findElements(
-                                    By.id("org.wikipedia:id/search_container_search")).size() > 0;
-                        } catch (Exception e) {
-                            return false;
-                        }
-                    });
-                    return;
-                }
-            }
-
-            // Если кнопки не найдены — ищем TextView с текстом кнопки
-            java.util.List<org.openqa.selenium.WebElement> textViews =
-                    driver.findElements(By.className("android.widget.TextView"));
-            for (org.openqa.selenium.WebElement tv : textViews) {
-                String text = tv.getText().trim().toLowerCase();
-                if (text.equals("done") || text.equals("next") || text.equals("skip")
-                        || text.equals("get started") || text.equals("продолжить")
-                        || text.equals("готово") || text.equals("далее")) {
-                    tv.click();
-                    wait.until(driver1 -> {
-                        try {
-                            return driver1.findElements(
-                                    By.id("org.wikipedia:id/search_container_search")).size() > 0;
-                        } catch (Exception e) {
-                            return false;
-                        }
-                    });
-                    return;
-                }
-            }
-
+            fastWait.until(ExpectedConditions.visibilityOfElementLocated(
+                    By.id("org.wikipedia:id/search_container_search")));
+            System.out.println("Main screen detected — onboarding already dismissed.");
+            return;
         } catch (Exception e) {
-            // Onboarding не найден или уже пройден — продолжаем
-            System.out.println("Onboarding not found or already dismissed.");
+            // search_container_search не найден — возможно onboarding, продолжаем
         }
+
+        // Шаг 2: Ищем и нажимаем кнопки onboarding (максимум 5 экранов)
+        for (int i = 0; i < 5; i++) {
+            try {
+                // Ждём появления кнопок или TextView с текстом кнопки
+                boolean buttonFound = false;
+
+                // Ищем кнопки "Done", "Next", "Skip", "Get Started" — по тексту
+                java.util.List<org.openqa.selenium.WebElement> buttons =
+                        driver.findElements(By.className("android.widget.Button"));
+                for (org.openqa.selenium.WebElement btn : buttons) {
+                    String text = btn.getText().trim().toLowerCase();
+                    if (text.equals("done") || text.equals("next") || text.equals("skip")
+                            || text.equals("get started") || text.equals("продолжить")
+                            || text.equals("готово") || text.equals("далее")) {
+                        btn.click();
+                        buttonFound = true;
+                        break;
+                    }
+                }
+
+                // Если кнопки не найдены — ищем TextView с текстом кнопки
+                if (!buttonFound) {
+                    java.util.List<org.openqa.selenium.WebElement> textViews =
+                            driver.findElements(By.className("android.widget.TextView"));
+                    for (org.openqa.selenium.WebElement tv : textViews) {
+                        String text = tv.getText().trim().toLowerCase();
+                        if (text.equals("done") || text.equals("next") || text.equals("skip")
+                                || text.equals("get started") || text.equals("продолжить")
+                                || text.equals("готово") || text.equals("далее")) {
+                            tv.click();
+                            buttonFound = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (!buttonFound) {
+                    // Кнопок onboarding не найдено — возможно, это другой экран
+                    // Нажимаем кнопку «Назад» для перехода к следующему экрану
+                    try {
+                        driver.navigate().back();
+                    } catch (Exception ex) {
+                        // KeyEvent не поддерживается — пропускаем
+                    }
+                }
+
+                // Ждём появления search_container_search после нажатия
+                try {
+                    wait.until(ExpectedConditions.visibilityOfElementLocated(
+                            By.id("org.wikipedia:id/search_container_search")));
+                    System.out.println("Onboarding dismissed on attempt " + (i + 1) + ".");
+                    return;
+                } catch (Exception ex) {
+                    // search_container_search не появился — возможно, ещё один экран onboarding
+                    // Небольшая пауза перед следующей попыткой
+                    Thread.sleep(1000);
+                }
+
+            } catch (Exception e) {
+                System.out.println("Onboarding attempt " + (i + 1) + " failed: " + e.getMessage());
+                try {
+                    Thread.sleep(500);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+        }
+
+        // Шаг 3: Финальная проверка — если search_container_search так и не появился,
+        // пробуем нажать кнопку «Назад» несколько раз
+        try {
+            for (int i = 0; i < 3; i++) {
+                driver.navigate().back();
+                Thread.sleep(500);
+                try {
+                    fastWait.until(ExpectedConditions.visibilityOfElementLocated(
+                            By.id("org.wikipedia:id/search_container_search")));
+                    System.out.println("Onboarding dismissed via back button.");
+                    return;
+                } catch (Exception ex) {
+                    // Continue
+                }
+            }
+        } catch (Exception e) {
+            // Ignore
+        }
+
+        // Шаг 4: Если ничего не помогло — всё равно ждём main screen и продолжаем
+        // Тесты сами пров��рят, что экран загружен
+        System.out.println("Warning: Could not dismiss onboarding. Tests will check main screen.");
     }
 
     @AfterClass
