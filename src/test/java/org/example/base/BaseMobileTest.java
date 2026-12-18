@@ -4,6 +4,8 @@ import io.appium.java_client.android.AndroidDriver;
 import io.appium.java_client.android.options.UiAutomator2Options;
 import io.appium.java_client.service.local.AppiumDriverLocalService;
 import io.appium.java_client.service.local.AppiumServiceBuilder;
+import io.appium.java_client.android.nativekey.AndroidKey;
+import io.appium.java_client.android.nativekey.KeyEvent;
 import org.example.utils.ConfigLoader;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
@@ -82,16 +84,16 @@ public class BaseMobileTest {
     }
 
     /**
-     * Закрыть экран onboarding если он отображается.
-     * Алгоритм (воспроизводимый, без ручных шагов):
-     * 1. Ждём появления search_container_search (главный экран) — если появился, onboarding пройден
-     * 2. Если search_container_search не появился — ждём элементы onboarding
-     * 3. Ищем кнопки "Skip"/"Next"/"Done"/"Get Started" по accessibilityId или тексту
-     * 4. Нажимаем найденную кнопку и ждём search_container_search
-     * 5. Повторяем максимум 5 раз (на случай многостраничного onboarding)
-     * 6. Если ничего не помогло — пробуем navigate().back()
+     * Программный пропуск onboarding-экрана.
+     * Алгоритм (стабильный, без xpath):
+     * 1. Ждём search_container_search (главный экран) — если появился, onboarding пройден
+     * 2. Ищем кнопки пропуска по accessibilityId (MobileBy.accessibilityId)
+     * 3. Если accessibilityId не найден — ищем по тексту в TextView
+     * 4. Нажатая кнопка → ждём search_container_search
+     * 5. Максимум 5 попыток (на случай многостраничного onboarding)
+     * 6. Если ничего не помогло — navigate().back()
      */
-    private void dismissOnboardingIfNeeded() {
+    protected void dismissOnboardingIfNeeded() {
         if (driver == null) return;
 
         WebDriverWait fastWait = new WebDriverWait(driver, Duration.ofSeconds(5));
@@ -112,7 +114,7 @@ public class BaseMobileTest {
             try {
                 boolean buttonFound = false;
 
-                // Ищем кнопки по accessibilityId (приоритетный способ)
+                // Ищем кнопки по accessibilityId (MobileBy — Appium-специфичный метод)
                 String[] onboardingTexts = {"skip", "next", "done", "get started",
                         "продолжить", "готово", "далее"};
 
@@ -120,7 +122,7 @@ public class BaseMobileTest {
                     try {
                         // accessibilityId — надёжный способ для Appium
                         WebElement btn = wait.until(ExpectedConditions.elementToBeClickable(
-                                By.xpath("//*[@content-desc='" + text + "']")));
+                                io.appium.java_client.MobileBy.accessibilityId(text)));
                         btn.click();
                         buttonFound = true;
                         System.out.println("Onboarding button '" + text + "' clicked via accessibilityId.");
@@ -130,7 +132,7 @@ public class BaseMobileTest {
                     }
                 }
 
-                // Если accessibilityId не сработал — ищем по тексту в TextView
+                // Если accessibilityId не сработал — ищем по тексту в TextView (без xpath)
                 if (!buttonFound) {
                     java.util.List<org.openqa.selenium.WebElement> textViews =
                             driver.findElements(By.className("android.widget.TextView"));

@@ -209,11 +209,11 @@ mvn test -Dtest=HomePageTests#testHomePageDisplaysQuotes
 
 > **SearchAndFilterTests (6 методов → 8 тестовых выполнений):**
 >
-> Параметризованный тест `testSearchByKeyword` с `@DataProvider` генерирует 3 выполнения (life, love, humor). Остальные 5 методов — по одному выполнению.
+> Параметризованный тест `testSearchByKeyword` с `@DataProvider` — 3 параметризованных варианта поиска (life, love, humor) в рамках одного сценария. Остальные 5 методов — по одному выполнению.
 
 | № | Метод | Описание |
 |---|-------|----------|
-| 7 | `testSearchByKeyword` | Параметризованный поиск: life, love, humor (3 выполнения через @DataProvider) |
+| 7 | `testSearchByKeyword` | Параметризованный поиск: life, love, humor — 3 варианта в рамках одного сценария |
 | 8 | `testSearchWithEnterKey` | Поиск с нажатием Enter |
 | 9 | `testFilterByTag` | Фильтрация по тегу "humor" |
 | 10 | `testFilterByTagLife` | Фильтрация по тегу "life" |
@@ -269,12 +269,12 @@ mvn test -Dtest=WikipediaTests#testWikipediaHomePageLoads
 
 > **WikipediaTests (6 методов → 8 тестовых выполнений):**
 >
-> Параметризованный тест `testSearchWithDataProvider` с `@DataProvider` генерирует 3 выполнения (Java, Python, Google). Остальные 5 методов — по одному выполнению.
+> Параметризованный тест `testSearchWithDataProvider` с `@DataProvider` — 3 параметризованных варианта поиска (Java, Python, Google) в рамках одного сценария. Остальные 5 методов — по одному выполнению.
 
 | № | Метод | Описание |
 |---|-------|----------|
 | 1 | `testWikipediaHomePageLoads` | Проверка загрузки главного экрана |
-| 2 | `testSearchWithDataProvider` | Параметризованный поиск: Java, Python, Google (3 выполнения через @DataProvider) |
+| 2 | `testSearchWithDataProvider` | Параметризованный поиск: Java, Python, Google — 3 варианта в рамках одного сценария |
 | 3 | `testScrollHomePage` | Прокрутка с проверкой элемента "Today's featured article" |
 | 4 | `testArticleTitleCheck` | Проверка заголовка открытой статьи Java |
 | 5 | `testScrollToElement` | Прокрутка до элемента "Featured article" |
