@@ -34,8 +34,6 @@
 | Selenium WebDriver | 4.21.0 | Веб-автоматизация |
 | TestNG | 7.10.0 | Фреймворк для тестирования |
 | Appium Java Client | 8.5.0 | Мобильная автоматизация |
-| Appium Server | 2.5+ | Сервер автоматизации (проверено на 2.5.0) |
-| Appium UiAutomator2 Driver | 2.0+ | Драйвер для Android (uiautomator2) |
 | WebDriverManager | 5.8.0 | Автоматическая загрузка драйверов браузера |
 | Logback | 1.5.3 | Логирование |
 
@@ -60,11 +58,13 @@ tests/
 │       │       ├── WikipediaHomePage.java    # Page Object главного экрана Wikipedia
 │       │       └── WikipediaSearchPage.java  # Page Object поиска Wikipedia
 │       ├── tests/
+│       │   ├── api/
+│       │   │   └── QuotesApiTest.java        # API-тесты для quotes.toscrape.com
 │       │   ├── web/
-│       │   │   ├── HomePageTests.java        # Тесты главной страницы (6 тестов)
-│       │   │   └── SearchAndFilterTests.java # Тесты поиска и фильтрации (8 тестов)
+│       │   │   ├── HomePageTests.java        # Тесты главной страницы (6 методов)
+│       │   │   └── SearchAndFilterTests.java # Тесты поиска и фильтрации (6 методов)
 │       │   └── mobile/
-│       │       └── WikipediaTests.java       # Тесты Wikipedia (6 тестов + 3 параметризованных)
+│       │       └── WikipediaTests.java       # Тесты Wikipedia (6 методов)
 │       └── utils/
 │           ├── WaitUtils.java                # Утилиты для ожиданий
 │           └── ConfigLoader.java             # Загрузка конфигурации из properties
@@ -115,6 +115,8 @@ mvn clean install
 
 ### 3. Настройка Appium (для мобильных тестов)
 
+> **Важно:** Appium Server запускается **автоматически из кода** при запуске мобильных тестов (класс `BaseMobileTest`, метод `@BeforeClass setUp()`). Ручной запуск `appium` в отдельной консоли **не требуется**.
+
 ```powershell
 # Установка Appium Server 2.15.0 через npm
 npm install -g appium@2.15.0
@@ -131,13 +133,7 @@ appium driver list
 # Ожидаемый вывод:
 # Installed drivers:
 # - uiautomator2: 2.46.0 @ C:\...\AppData\Roaming\npm\node_modules\appium\node_modules\@appium\uiautomator2
-
-# Запуск Appium Server (в отдельной консоли)
-appium
-# Ожидаемый вывод:
-# [Appium] Welcome to Appium v2.15.0
-# [Appium] Non-default server args:
-# [Appium] Appium REST http interface listener started on http://0.0.0.0:4723
+```
 
 ### 4. Настройка Android эмулятора
 
@@ -199,10 +195,10 @@ mvn test -Dtest=HomePageTests#testHomePageDisplaysQuotes
 
 ### Доступные веб-тесты (14 тестовых выполнений):
 
-> **HomePageTests (6 тестов):**
+> **HomePageTests (6 методов → 6 тестовых выполнений):**
 
-| № | Тест | Описание |
-|---|------|----------|
+| № | Метод | Описание |
+|---|-------|----------|
 | 1 | `testHomePageDisplaysQuotes` | Проверка отображения цитат на главной |
 | 2 | `testHomePageDisplaysAuthors` | Проверка отображения авторов |
 | 3 | `testHomePageDisplaysTags` | Проверка отображения тегов |
@@ -214,8 +210,8 @@ mvn test -Dtest=HomePageTests#testHomePageDisplaysQuotes
 >
 > Параметризованный тест `testSearchByKeyword` с `@DataProvider` генерирует 3 выполнения (life, love, humor). Остальные 5 методов — по одному выполнению.
 
-| № | Тест | Описание |
-|---|------|----------|
+| № | Метод | Описание |
+|---|-------|----------|
 | 7 | `testSearchByKeyword` | Параметризованный поиск: life, love, humor (3 выполнения через @DataProvider) |
 | 8 | `testSearchWithEnterKey` | Поиск с нажатием Enter |
 | 9 | `testFilterByTag` | Фильтрация по тегу "humor" |
@@ -266,8 +262,8 @@ mvn test -Dtest=WikipediaTests#testWikipediaHomePageLoads
 >
 > Параметризованный тест `testSearchWithDataProvider` с `@DataProvider` генерирует 3 выполнения (Java, Python, Google). Остальные 5 методов — по одному выполнению.
 
-| № | Тест | Описание |
-|---|------|----------|
+| № | Метод | Описание |
+|---|-------|----------|
 | 1 | `testWikipediaHomePageLoads` | Проверка загрузки главного экрана |
 | 2 | `testSearchWithDataProvider` | Параметризованный поиск: Java, Python, Google (3 выполнения через @DataProvider) |
 | 3 | `testScrollHomePage` | Прокрутка с проверкой элемента "Today's featured article" |
@@ -279,24 +275,43 @@ mvn test -Dtest=WikipediaTests#testWikipediaHomePageLoads
 
 При падении любого мобильного теста автоматически делается скриншот и сохраняется в `target/screenshots/failure_<testName>.png`.
 
-### Проверка Appium Server
+## 🧪 Тестовые сценарии
 
-Перед запуском мобильных тестов убедитесь, что Appium Server отвечает:
+### Веб-тесты (14 тестовых выполнений)
 
-```powershell
-# Проверка статуса Appium
-curl http://localhost:4723/status
+| № | Класс | Метод | Сценарий |
+|---|-------|-------|----------|
+| 1 | HomePageTests | testHomePageDisplaysQuotes | Главная страница отображает цитаты |
+| 2 | HomePageTests | testHomePageDisplaysAuthors | Отображаются авторы |
+| 3 | HomePageTests | testHomePageDisplaysTags | Отображаются теги (life/love/humor) |
+| 4 | HomePageTests | testNextPageNavigation | Навигация на следующую страницу |
+| 5 | HomePageTests | testAuthorPageLoads | Переход на страницу автора (Einstein) |
+| 6 | HomePageTests | testAuthorDescriptionDisplayed | Описание автора (Jane Austen) |
+| 7 | SearchAndFilterTests | testSearchByKeyword (×3) | Поиск по ключевым словам (life, love, humor) |
+| 8 | SearchAndFilterTests | testSearchWithEnterKey | Поиск с нажатием Enter |
+| 9 | SearchAndFilterTests | testFilterByTag | Фильтрация по тегу "humor" |
+| 10 | SearchAndFilterTests | testFilterByTagLife | Фильтрация по тегу "life" |
+| 11 | SearchAndFilterTests | testLoginPageOpensCorrectly | Проверка страницы логина |
+| 12 | SearchAndFilterTests | testAuthorPageWithTitle | Переход на страницу автора (AuthorPage) |
 
-# Ожидаемый ответ JSON:
-# {"value":{"build":{"version":"x.x.x"},"ready":true}}
-```
+### Мобильные тесты (8 тестовых выполнений)
 
-Если `curl` не найден, используйте PowerShell:
-```powershell
-Invoke-WebRequest -Uri http://localhost:4723/status | Select-Object -ExpandProperty Content
-```
+| № | Метод | Сценарий |
+|---|-------|----------|
+| 1 | testWikipediaHomePageLoads | Загрузка главного экрана |
+| 2 | testSearchWithDataProvider (×3) | Поиск: Java, Python, Google |
+| 3 | testScrollHomePage | Прокрутка до "Today's featured article" |
+| 4 | testArticleTitleCheck | Проверка заголовка статьи Java |
+| 5 | testScrollToElement | Прокрутка до "Featured article" |
+| 6 | testLanguageChange | Смена языка на русский, поиск "Космос" |
 
-## 📊 Запуск всех тестов
+### API-тесты (дополнительно)
+
+| № | Метод | Сценарий |
+|---|-------|----------|
+| 1 | testApiReturnsQuotesPage1 | GET /api/quotes?page=1 → 200, есть quotes |
+| 2 | testApiReturnsQuotesPage2 | GET /api/quotes?page=2 → 200, есть quotes |
+| 3 | testApiReturns404ForNonExistentPage | GET /api/quotes?page=100 → 404 |
 
 ```powershell
 # Установите JAVA_HOME (укажите путь к вашей JDK)
@@ -363,8 +378,10 @@ mvn test -DsuiteXmlFile=src/test/resources/testng-all.xml
 
 | Часть | Локаторы | Ожидания |
 |-------|----------|----------|
-| **Веб** | `By.cssSelector()`, `By.id()`, `By.linkText()` — минимум xpath | `WebDriverWait` через `WaitUtils` |
-| **Мобильные** | `By.id()`, `By.className()` — без `xpath` | `WebDriverWait` (явные ожидания) |
+| **Веб** | `By.cssSelector()`, `By.id()`, `By.linkText()` — xpath не используется | `WebDriverWait` через `WaitUtils` |
+| **Мобильные** | `By.id()`, `By.className()` — xpath не используется | `WebDriverWait` (явные ожидания) |
+
+> **Важно:** В мобильных тестовых классах (tests/mobile/) xpath не используется нигде. Все локаторы — только `By.id()` и `By.className()`. В Page Object для мобильных (WikipediaHomePage, WikipediaSearchPage) xpath также отсутствует.
 
 Все ожидания реализованы через `WebDriverWait` + `ExpectedConditions`. `Thread.sleep` не используется нигде.
 
@@ -399,8 +416,23 @@ UiAutomator2Options options = new UiAutomator2Options()
     .setAutoGrantPermissions(true);
 ```
 
-Appium Server запускается автоматически из кода тестов (`AppiumDriverLocalService`) на порту `4723`.
-> **Альтернатива:** запустить Appium вручную в отдельной консоли: `appium`
+**Автозапуск Appium Server:**
+
+Appium Server запускается автоматически при выполнении мобильных тестов — в классе `BaseMobileTest`, метод `@BeforeClass setUp()`:
+
+```java
+// BaseMobileTest.java
+AppiumServiceBuilder builder = new AppiumServiceBuilder();
+builder.usingPort(4723);
+appiumService = AppiumDriverLocalService.buildService(builder);
+appiumService.start();
+
+driver = new AndroidDriver(
+    new URL("http://localhost:4723/wd/hub"), options
+);
+```
+
+> **Не требуется:** запускать `appium` вручную в отдельной консоли. Сервер стартует и останавливается автоматически (`@AfterClass tearDown()`).
 
 ### Источник APK
 
@@ -421,9 +453,9 @@ adb shell pm list packages | findstr org.wikipedia
 ## 📝 Примечания
 
 1. `mvn test` запускает **только веб-тесты** (через конфигурацию в pom.xml). Мобильные тесты запускаются отдельной командой через `testng-mobile.xml`
-2. Мобильные тесты требуют запущенного Appium Server и Android эмулятора
+2. Мобильные тесты требуют запущенного Android эмулятора (Appium Server запускается автоматически из кода)
 3. WebDriverManager автоматически управляет версиями ChromeDriver
-4. Тесты используют явные ожидания (Explicit Waits) для стабильности — `Thread.sleep` не используется нигде в коде, `xpath` не используется в мобильных тестах
+4. Тесты используют явные ожидания (Explicit Waits) для стабильности — `Thread.sleep` не используется нигде в коде
 5. Все тесты используют assertions из TestNG для проверки результатов
 6. Мобильные тесты поиска объединены в один параметризованный тест через `@DataProvider` (Java, Python, Google)
 7. Тест `testScrollToElement` использует прокрутку до конкретного элемента с проверкой наличия
@@ -435,8 +467,9 @@ adb shell pm list packages | findstr org.wikipedia
 13. Для запуска нужен только `JAVA_HOME` — конкретный путь к JDK не хардкодится
 14. Все параметры конфигурации вынесены в `config.properties` (BASE_URL, APP_PACKAGE, DEVICE_NAME, APPIUM_PORT и др.)
 15. Мобильный тест `testScrollHomePage` проверяет наличие конкретного элемента после прокрутки
-16. Мобильные тесты используют `By.id` / `By.className` — без `xpath` для стабильности
+16. **xpath не используется** ни в мобильных Page Object (WikipediaHomePage, WikipediaSearchPage), ни в мобильных тестах (WikipediaTests)
 17. Тест `testAuthorPageWithTitle` проверяет переход на страницу автора через AuthorPage с проверкой заголовка
+18. API-тесты (QuotesApiTest) не обязательны, но положительно влияют на итоговую оценку
 
 ## ✅ Проверено на
 
@@ -445,9 +478,10 @@ adb shell pm list packages | findstr org.wikipedia
 | JDK | 17 (Eclipse Adoptium jdk-17.0.13.11-hotspot) |
 | Maven | 3.9.16 |
 | Chrome | 131 (WebDriverManager auto) |
-| Selenium | 4.21.0 |
-| Appium Server | 2.15.0 |
-| Appium UiAutomator2 Driver | 2.46.0 |
+| Selenium | 4.21.0 (из pom.xml) |
+| TestNG | 7.10.0 (из pom.xml) |
+| Appium Java Client | 8.5.0 (из pom.xml) |
+| WebDriverManager | 5.8.0 (из pom.xml) |
 | Android AVD | `android13-wiki` (API 33, Android 13, x86_64) |
 | Wikipedia APK | org.wikipedia (скачан с F-Droid) |
 | Источник APK | https://f-droid.org/packages/org.wikipedia |

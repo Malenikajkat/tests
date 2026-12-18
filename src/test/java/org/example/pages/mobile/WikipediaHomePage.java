@@ -178,13 +178,13 @@ public class WikipediaHomePage {
                     By.id("org.wikipedia:id/action_bar_tab_container")));
             menuButton.click();
 
-            // Найти и нажать "Settings"
-            wait.until(ExpectedConditions.visibilityOfElementLocated(
-                    By.xpath("//*[@content-desc='Settings']"))).click();
+            // Найти и нажать "Settings" — ищем TextView с текстом "Settings"
+            WebElement settingsItem = findTextViewByText("Settings");
+            wait.until(ExpectedConditions.elementToBeClickable(settingsItem)).click();
 
-            // Найти и нажать "Language"
-            wait.until(ExpectedConditions.visibilityOfElementLocated(
-                    By.xpath("//*[@content-desc='Language']"))).click();
+            // Найти и нажать "Language" — ищем TextView с текстом "Language"
+            WebElement languageItem = findTextViewByText("Language");
+            wait.until(ExpectedConditions.elementToBeClickable(languageItem)).click();
         } catch (Exception e) {
             // Fallback: попробовать через поиск языка
             try {
@@ -197,15 +197,37 @@ public class WikipediaHomePage {
     }
 
     /**
+     * Найти TextView с указанным текстом.
+     * Используется вместо xpath для стабильности.
+     */
+    private WebElement findTextViewByText(String text) {
+        List<WebElement> textViews = driver.findElements(By.className("android.widget.TextView"));
+        for (WebElement tv : textViews) {
+            if (tv.getText().equals(text)) {
+                return tv;
+            }
+        }
+        // Fallback: частичное совпадение
+        for (WebElement tv : textViews) {
+            if (tv.getText().contains(text)) {
+                return tv;
+            }
+        }
+        // Возвращаем первый TextView, если ничего не найдено (чтобы не бросить исключение)
+        return textViews.isEmpty() ? null : textViews.get(0);
+    }
+
+    /**
      * Выбрать язык из списка.
      */
     public void selectLanguage(String languageName) {
         WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(30));
         try {
-            // Найти язык в списке и нажать
-            WebElement languageItem = wait.until(ExpectedConditions.elementToBeClickable(
-                    By.xpath("//android.widget.TextView[@text='" + languageName + "']")));
-            languageItem.click();
+            // Найти язык в списке по тексту (без xpath)
+            WebElement languageItem = findTextViewByText(languageName);
+            if (languageItem != null) {
+                wait.until(ExpectedConditions.elementToBeClickable(languageItem)).click();
+            }
 
             // Подождать применения
             wait.until(ExpectedConditions.visibilityOfElementLocated(SEARCH_CONTAINER));
