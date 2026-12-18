@@ -94,34 +94,46 @@ public class HomePageTests extends BaseWebTest {
 
     /**
      * Тест 5: Переход на страницу автора и проверка имени.
-     * Сценарий: Открыть главную -> Кликнуть на автора -> Проверить имя автора.
+     * Сценарий: Открыть главную -> Кликнуть на любого автора -> Проверить имя автора.
      */
     @Test(priority = 5)
     public void testAuthorPageLoads() {
         goToHomePage();
-        AuthorPage authorPage = initPage(AuthorPage.class);
+        HomePage homePage = initPage(HomePage.class);
 
-        // Переходим на страницу первого автора
-        authorPage.goToAuthor("Albert Einstein");
+        // Берём имя первого автора с главной страницы (без хардкода)
+        List<String> authors = homePage.getAllAuthors();
+        Assert.assertFalse(authors.isEmpty(), "На главной должны быть авторы");
+        String firstAuthor = authors.get(0);
+
+        AuthorPage authorPage = initPage(AuthorPage.class);
+        authorPage.goToAuthor(firstAuthor);
 
         Assert.assertTrue(authorPage.isAuthorPageLoaded(),
                 "Должна открыться страница автора");
         String authorName = authorPage.getAuthorName();
         Assert.assertFalse(authorName.isEmpty(),
                 "Имя автора не должно быть пустым");
+        Assert.assertTrue(authorName.toLowerCase().contains(firstAuthor.toLowerCase()),
+                "Заголовок страницы автора должен содержать имя: " + firstAuthor);
     }
 
     /**
      * Тест 6: Проверка описания автора на странице автора.
-     * Сценарий: Открыть страницу автора -> Проверить описание.
+     * Сценарий: Открыть главную -> Кликнуть на любого автора -> Проверить описание.
      */
     @Test(priority = 6)
     public void testAuthorDescriptionDisplayed() {
         goToHomePage();
-        AuthorPage authorPage = initPage(AuthorPage.class);
+        HomePage homePage = initPage(HomePage.class);
 
-        // Переходим на страницу автора
-        authorPage.goToAuthor("Jane Austen");
+        // Берём имя первого автора с главной страницы (без хардкода)
+        List<String> authors = homePage.getAllAuthors();
+        Assert.assertFalse(authors.isEmpty(), "На главной должны быть авторы");
+        String firstAuthor = authors.get(0);
+
+        AuthorPage authorPage = initPage(AuthorPage.class);
+        authorPage.goToAuthor(firstAuthor);
 
         String description = authorPage.getAuthorDescription();
         Assert.assertFalse(description.isEmpty(),

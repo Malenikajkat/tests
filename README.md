@@ -170,23 +170,20 @@ curl http://localhost:4723/status
 
 > **Важно:** `mvn test` запускает **только веб-тесты** (через конфигурацию в pom.xml). Мобильные тесты запускаются отдельной командой — для них нужен запущенный Appium Server и Android эмулятор.
 
-### Через Maven:
+### Порядок запуска веб-тестов
 
 ```powershell
-# Установите JAVA_HOME (укажите путь к вашей JDK)
+# 1. Убедитесь, что Chrome установлен и доступен в PATH
+# 2. Установите JAVA_HOME
 $env:JAVA_HOME = "<путь_к_вашей_JDK>"
 
-# Запуск всех веб-тестов (по умолчанию через pom.xml)
+# 3. Запуск всех веб-тестов (по умолчанию через pom.xml)
 mvn test
 
-# Проверка версии Maven и Java
-mvn -v
-
-# Запуск только веб-тестов
-mvn test -DsuiteXmlFile=src/test/resources/testng-web.xml
-
-# Запуск конкретного теста
-mvn test -Dtest=HomePageTests#testHomePageDisplaysQuotes
+# Альтернативные команды:
+mvn test -DsuiteXmlFile=src/test/resources/testng-web.xml    # только веб-тесты
+mvn test -Dtest=HomePageTests#testHomePageDisplaysQuotes     # один тест
+mvn test -DsuiteXmlFile=src/test/resources/testng-all.xml    # веб + мобильные
 ```
 
 ### Через IDE (IntelliJ IDEA):
@@ -222,43 +219,25 @@ mvn test -Dtest=HomePageTests#testHomePageDisplaysQuotes
 
 ## 📱 Запуск мобильных тестов
 
-### Предварительные требования:
-- Appium Server запущен на порту 4723
-- Android эмулятор запущен и подключён (`adb devices` показывает `emulator-5554 device`)
-- Приложение Wikipedia установлено на эмуляторе
+### Порядок запуска мобильных тестов
 
-### Обязательный шаг перед каждым прогоном:
+> **Выполняйте команды в строгой последовательности:**
 
 ```powershell
-# Сбросить состояние приложения Wikipedia (удаляет onboarding, кэш, язык)
-adb shell pm clear org.wikipedia
-```
+# 1. Запуск Appium Server (автоматически из кода, но можно запустить вручную)
+appium --relaxed-security
 
-> **Почему это обязательно?** После сброса приложение запускается с чистого состояния. `BaseMobileTest` автоматически обрабатывает onboarding-экран в `@BeforeClass setUp()` — ищет кнопки "Skip"/"Next"/"Done" по accessibilityId и нажимает их. Без `pm clear` на эмуляторе может остаться состояние предыдущего прогона.
+# 2. Запуск Android эмулятора
+emulator -avd android13-wiki
 
-> **Как работает обработка onboarding в коде:**
-> 1. `setNoReset(false)` — приложение сбрасывается между запусками, onboarding появляется каждый раз
-> 2. `dismissOnboardingIfNeeded()` в `BaseMobileTest.setUp()` ищет кнопки по `accessibilityId` (приоритет)
-> 3. Если `accessibilityId` не найден — ищет по тексту в `TextView`
-> 4. Нажатая кнопка → ожидание `search_container_search` (главный экран)
-> 5. Максимум 5 попыток (на случай многостраничного onboarding)
-> 6. Если ничего не помогло — `navigate().back()`
-
-### Запуск:
-
-```powershell
-# Установите JAVA_HOME (укажите путь к вашей JDK)
-$env:JAVA_HOME = "<путь_к_вашей_JDK>"
-
-# Обязательный сброс состояния приложения
+# 3. Сброс состояния приложения Wikipedia (обязательно перед каждым прогоном)
 adb shell pm clear org.wikipedia
 
-# Запуск всех мобильных тестов
+# 4. Запуск мобильных тестов
 mvn test -DsuiteXmlFile=src/test/resources/testng-mobile.xml
-
-# Запуск конкретного теста
-mvn test -Dtest=WikipediaTests#testWikipediaHomePageLoads
 ```
+
+> **Примечание:** Appium Server также запускается автоматически из кода (`BaseMobileTest.setUp()`). Команда `appium --relaxed-security` нужна только для ручного запуска.
 
 ### Через IDE (IntelliJ IDEA):
 
@@ -518,6 +497,14 @@ adb shell pm list packages | findstr org.wikipedia
 ```
 
 > **Приложите скриншот `target/surefire-reports/index.html` к сдаче** — менторы проверяют реальный прогон тестов.
+
+### Скриншот отчёта
+
+Ниже представлен скриншот отчёта о прогоне веб-тестов (14 тестов, 0 падений):
+
+![](docs/surefire-report.png)
+
+> **Результат:** `Tests run: 14, Failures: 0, Errors: 0, Skipped: 0` — BUILD SUCCESS
 
 ### Итого по проекту
 
