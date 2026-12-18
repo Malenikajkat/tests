@@ -233,7 +233,15 @@ mvn test -Dtest=HomePageTests#testHomePageDisplaysQuotes
 adb shell pm clear org.wikipedia
 ```
 
-> **Почему это обязательно?** После сброса приложение запускается с чистого состояния. `BaseMobileTest` автоматически обрабатывает onboarding-экран в `@BeforeClass` (ищет кнопки "Next"/"Done"/"Skip" и нажимает их). Без `pm clear` на эмуляторе может остаться состояние предыдущего прогона с уже пройденным onboarding, что вызывает нестабильность.
+> **Почему это обязательно?** После сброса приложение запускается с чистого состояния. `BaseMobileTest` автоматически обрабатывает onboarding-экран в `@BeforeClass setUp()` — ищет кнопки "Skip"/"Next"/"Done" по accessibilityId и нажимает их. Без `pm clear` на эмуляторе может остаться состояние предыдущего прогона.
+
+> **Как работает обработка onboarding в коде:**
+> 1. `setNoReset(false)` — приложение сбрасывается между запусками, onboarding появляется каждый раз
+> 2. `dismissOnboardingIfNeeded()` в `BaseMobileTest.setUp()` ищет кнопки по `accessibilityId` (приоритет)
+> 3. Если `accessibilityId` не найден — ищет по тексту в `TextView`
+> 4. Нажатая кнопка → ожидание `search_container_search` (главный экран)
+> 5. Максимум 5 попыток (на случай многостраничного onboarding)
+> 6. Если ничего не помогло — `navigate().back()`
 
 ### Запуск:
 

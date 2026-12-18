@@ -6,6 +6,7 @@ import io.appium.java_client.service.local.AppiumDriverLocalService;
 import io.appium.java_client.service.local.AppiumServiceBuilder;
 import org.example.utils.ConfigLoader;
 import org.openqa.selenium.By;
+import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 import org.testng.annotations.AfterClass;
@@ -48,9 +49,10 @@ public class BaseMobileTest {
         options.setAppPackage(APP_PACKAGE);
         options.setAppActivity(APP_ACTIVITY);
         options.setAutomationName(ConfigLoader.getProperty("AUTOMATION_NAME", "UiAutomator2"));
-        // --no-reset: не сбрасывать приложение между запусками
-        // Это сохраняет состояние (пройденный onboarding) и ускоряет тесты
-        options.setNoReset(true);
+        // reset: сбрасывать приложение между запусками
+        // Это гарантирует, что onboarding будет появляться каждый раз,
+        // а обработка в dismissOnboardingIfNeeded() делает тесты воспроизводимыми
+        options.setNoReset(false);
         options.setNewCommandTimeout(Duration.ofSeconds(NEW_COMMAND_TIMEOUT));
         options.setAutoGrantPermissions(ConfigLoader.getBooleanProperty("AUTO_GRANT_PERMISSIONS", true));
         // Указываем путь к APK если задан
@@ -83,11 +85,13 @@ public class BaseMobileTest {
 
     /**
      * Закрыть экран onboarding если он отображается.
-     * Алгоритм:
-     * 1. Ждём появления строки поиска (главный экран) — если появилась, onboarding уже пройден
-     * 2. Если строка поиска не появилась — ищем кнопки onboarding и нажимаем их
-     * 3. После каждого нажатия ждем появления search_container_search
-     * 4. Максимум 5 попыток (3 экрана onboarding + буфер)
+     * Алгоритм (воспроизводимый, без ручных шагов):
+     * 1. Ждём появления search_container_search (главный экран) — если появился, onboarding пройден
+     * 2. Если search_container_search не появился — ждём элементы onboarding
+     * 3. Ищем кнопки "Skip"/"Next"/"Done"/"Get Started" по accessibilityId или тексту
+     * 4. Нажимаем найденную кнопку и ждём search_container_search
+     * 5. Повторяем максимум 5 раз (на случай многостраничного onboarding)
+     * 6. Если ничего не помогло — пробуем navigate().back()
      */
     private void dismissOnboardingIfNeeded() {
         if (driver == null) return;
@@ -95,8 +99,7 @@ public class BaseMobileTest {
         WebDriverWait fastWait = new WebDriverWait(driver, Duration.ofSeconds(5));
         WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
 
-        // Шаг 1: Проверяем, не появился ли сразу главный экран (search_container_search)
-        // Это значит, что onboarding уже был пройден ранее или приложение запущено в чистом состоянии
+        // Шаг 1: Проверяем, не появился ли сразу главный экран
         try {
             fastWait.until(ExpectedConditions.visibilityOfElementLocated(
                     By.id("org.wikipedia:id/search_container_search")));
@@ -109,46 +112,51 @@ public class BaseMobileTest {
         // Шаг 2: Ищем и нажимаем кнопки onboarding (максимум 5 экранов)
         for (int i = 0; i < 5; i++) {
             try {
-                // Ждём появления кнопок или TextView с текстом кнопки
                 boolean buttonFound = false;
 
-                // Ищем кнопки "Done", "Next", "Skip", "Get Started" — по тексту
-                java.util.List<org.openqa.selenium.WebElement> buttons =
-                        driver.findElements(By.className("android.widget.Button"));
-                for (org.openqa.selenium.WebElement btn : buttons) {
-                    String text = btn.getText().trim().toLowerCase();
-                    if (text.equals("done") || text.equals("next") || text.equals("skip")
-                            || text.equals("get started") || text.equals("продолжить")
-                            || text.equals("готово") || text.equals("далее")) {
+                // Ищем кнопки по accessibilityId (приоритетный способ)
+                String[] onboardingTexts = {"skip", "next", "done", "get started",
+                        "продолжить", "готово", "далее"};
+
+                for (String text : onboardingTexts) {
+                    try {
+                        // accessibilityId — надёжный способ для Appium
+                        WebElement btn = wait.until(ExpectedConditions.elementToBeClickable(
+                                By.xpath("//*[@content-desc='" + text + "']")));
                         btn.click();
                         buttonFound = true;
+                        System.out.println("Onboarding button '" + text + "' clicked via accessibilityId.");
                         break;
+                    } catch (Exception ex) {
+                        // accessibilityId не найден — пробуем следующий
                     }
                 }
 
-                // Если кнопки не найдены — ищем TextView с текстом кнопки
+                // Если accessibilityId не сработал — ищем по тексту в TextView
                 if (!buttonFound) {
                     java.util.List<org.openqa.selenium.WebElement> textViews =
                             driver.findElements(By.className("android.widget.TextView"));
                     for (org.openqa.selenium.WebElement tv : textViews) {
                         String text = tv.getText().trim().toLowerCase();
-                        if (text.equals("done") || text.equals("next") || text.equals("skip")
-                                || text.equals("get started") || text.equals("продолжить")
-                                || text.equals("готово") || text.equals("далее")) {
-                            tv.click();
-                            buttonFound = true;
-                            break;
+                        for (String onboardingText : onboardingTexts) {
+                            if (text.equals(onboardingText)) {
+                                tv.click();
+                                buttonFound = true;
+                                System.out.println("Onboarding button '" + text + "' clicked via text.");
+                                break;
+                            }
                         }
+                        if (buttonFound) break;
                     }
                 }
 
                 if (!buttonFound) {
-                    // Кнопок onboarding не найдено — возможно, это другой экран
-                    // Нажимаем кнопку «Назад» для перехода к следующему экрану
+                    // Кнопок onboarding не найдено — пробуем navigate().back()
                     try {
                         driver.navigate().back();
+                        System.out.println("Onboarding: navigate().back() pressed.");
                     } catch (Exception ex) {
-                        // KeyEvent не поддерживается — пропускаем
+                        // Ignore
                     }
                 }
 
@@ -160,7 +168,6 @@ public class BaseMobileTest {
                     return;
                 } catch (Exception ex) {
                     // search_container_search не появился — возможно, ещё один экран onboarding
-                    // Небольшая пауза перед следующей попыткой
                     Thread.sleep(1000);
                 }
 
@@ -175,7 +182,7 @@ public class BaseMobileTest {
         }
 
         // Шаг 3: Финальная проверка — если search_container_search так и не появился,
-        // пробуем нажать кнопку «Назад» несколько раз
+        // пробуем navigate().back() ещё раз
         try {
             for (int i = 0; i < 3; i++) {
                 driver.navigate().back();
@@ -194,7 +201,6 @@ public class BaseMobileTest {
         }
 
         // Шаг 4: Если ничего не помогло — всё равно ждём main screen и продолжаем
-        // Тесты сами пров��рят, что экран загружен
         System.out.println("Warning: Could not dismiss onboarding. Tests will check main screen.");
     }
 
