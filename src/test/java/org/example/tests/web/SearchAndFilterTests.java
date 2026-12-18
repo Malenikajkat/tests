@@ -65,8 +65,8 @@ public class SearchAndFilterTests extends BaseWebTest {
     }
 
     /**
-     * Тест: Фильтрация по тегу "humor".
-     * Сценарий: Кликнуть на тег "humor" -> Проверить что цитаты отображаются.
+     * Тест: Фильтрация по тегу "humor" (переход с главной → проверка цитат).
+     * Сценарий: Открыть главную -> Кликнуть на тег "humor" -> Проверить что цитаты отображаются.
      */
     @Test(priority = 3)
     public void testFilterByTag() {
@@ -79,6 +79,35 @@ public class SearchAndFilterTests extends BaseWebTest {
                 "Цитаты с тегом 'humor' должны отображаться");
         Assert.assertTrue(tagPage.getQuotesCount() > 0,
                 "Должны быть найдены цитаты с тегом 'humor'");
+    }
+
+    /**
+     * Тест 13: Переход на страницу тега «humor» через главную страницу.
+     * Сценарий: Открыть главную -> Кликнуть на тег "humor" -> Проверить URL (/tag/humor) и заголовок.
+     */
+    @Test(priority = 7)
+    public void testTagPageHumorLoadsFromHomePage() {
+        goToHomePage();
+        HomePage homePage = initPage(HomePage.class);
+
+        // Клик по тегу "humor" на главной странице
+        homePage.clickTag("humor");
+
+        TagPage tagPage = initPage(TagPage.class);
+
+        // Проверка URL: должен содержать /tag/humor
+        String currentUrl = tagPage.getCurrentUrl();
+        Assert.assertTrue(currentUrl.contains("/tag/humor"),
+                "URL должен содержать '/tag/humor', получено: " + currentUrl);
+
+        // Проверка заголовка: должен содержать "Quotes about humor"
+        String pageTitle = tagPage.getPageTitle();
+        Assert.assertTrue(pageTitle.toLowerCase().contains("quotes about humor"),
+                "Заголовок должен содержать 'Quotes about humor', получено: " + pageTitle);
+
+        // Дополнительная проверка: цитаты отображаются
+        Assert.assertTrue(tagPage.areQuotesDisplayed(),
+                "Цитаты на странице тега должны отображаться");
     }
 
     /**

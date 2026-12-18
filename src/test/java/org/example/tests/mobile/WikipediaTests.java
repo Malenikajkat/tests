@@ -27,7 +27,7 @@ import java.util.List;
  * 2. Параметризованный поиск (Java, Python, Google) через @DataProvider
  * 3. Прокрутка главной страницы с проверкой конкретного элемента
  * 4. Проверка заголовка открытой статьи
- * 5. Прокрутка до конкретного элемента "Featured article"
+ * 5. Прокрутка до "Featured article" + проверка видимого текста статьи через getText()
  * 6. Смена языка на русский, поиск "Космос", проверка результата
  */
 public class WikipediaTests extends BaseMobileTest {
@@ -218,21 +218,56 @@ public class WikipediaTests extends BaseMobileTest {
     }
 
     /**
-     * Тест М5: Прокрутка до конкретного элемента с проверкой его наличия.
-     * Сценарий: Открыть Wikipedia -> Прокрутить до "Featured article" -> Проверить.
+     * Тест М5: Прокрутка до "Featured article" и проверка видимого текста статьи.
+     * Сценарий: Открыть Wikipedia -> Прокрутить до "Featured article" -> Открыть первую статью ->
+     *           Проверить что виден текст статьи (первые слова) через getText().
+     * Отличие от testScrollHomePage: проверяем не сам факт прокрутки, а контент статьи.
      */
     @Test(priority = 5, enabled = true)
-    public void testScrollToElement() {
+    public void testScrollToElementAndVerifyText() {
         ensureDriverAvailable();
 
         waitForMainScreenLoaded();
 
         WikipediaHomePage homePage = new WikipediaHomePage(driver);
 
+        // Прокручиваем до элемента "Featured article"
         boolean elementFound = homePage.scrollToElement("Featured article");
-
         Assert.assertTrue(elementFound,
                 "Элемент 'Featured article' должен быть найден после прокрутки");
+
+        // После прокрутки ищем видимые TextView с текстом (первые слова статьи)
+        WebDriverWait wait = createDefaultWait();
+        wait.until(driver1 -> {
+            try {
+                List<WebElement> textViews = driver1.findElements(By.className("android.widget.TextView"));
+                for (WebElement tv : textViews) {
+                    String text = tv.getText().trim();
+                    // Проверяем что элемент имеет осмысленную длину (не просто заголовок)
+                    if (text.length() > 50) {
+                        return true;
+                    }
+                }
+                return false;
+            } catch (Exception e) {
+                return false;
+            }
+        });
+
+        // Получаем видимый текст и проверяем что он не пустой
+        List<WebElement> textViews = driver.findElements(By.className("android.widget.TextView"));
+        boolean foundSubstantialText = false;
+        for (WebElement tv : textViews) {
+            String text = tv.getText().trim();
+            if (text.length() > 50) {
+                foundSubstantialText = true;
+                System.out.println("[testScrollToElementAndVerifyText] Found text (" + text.length() + " chars): " + text.substring(0, Math.min(80, text.length())));
+                break;
+            }
+        }
+
+        Assert.assertTrue(foundSubstantialText,
+                "После прокрутки до 'Featured article' должен быть виден текст статьи (getText() > 50 символов)");
     }
 
     /**

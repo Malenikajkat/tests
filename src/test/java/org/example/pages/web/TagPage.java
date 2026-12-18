@@ -50,4 +50,18 @@ public class TagPage {
     public boolean areQuotesDisplayed() {
         return getQuotesCount() > 0;
     }
+
+    /**
+     * Получить текущий URL страницы тега.
+     */
+    public String getCurrentUrl() {
+        return driver.getCurrentUrl();
+    }
+
+    /**
+     * Получить заголовок страницы тега.
+     */
+    public String getPageTitle() {
+        return driver.getTitle();
+    }
 }

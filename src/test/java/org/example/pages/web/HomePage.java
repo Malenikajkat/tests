@@ -157,6 +157,19 @@ public class HomePage {
     }
 
     /**
+     * Кликнуть на тег по имени.
+     *
+     * @param tagName имя тега (например, "humor", "life")
+     */
+    public HomePage clickTag(String tagName) {
+        waitUtils.waitForElementClickable(By.linkText(tagName));
+        WebElement tagLink = driver.findElement(By.linkText(tagName));
+        tagLink.click();
+        waitUtils.waitForPageLoaded();
+        return this;
+    }
+
+    /**
      * Проверить, что ссылка Login отображается и содержит правильный URL.
      */
     public boolean isLoginLinkPresent() {

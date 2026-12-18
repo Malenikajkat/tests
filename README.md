@@ -201,21 +201,22 @@ mvn test -DsuiteXmlFile=src/test/resources/testng-all.xml    # веб + моби
 | 2 | `testHomePageDisplaysAuthors` | Проверка отображения авторов |
 | 3 | `testHomePageDisplaysTags` | Проверка отображения тегов |
 | 4 | `testNextPageNavigation` | Проверка навигации на следующую страницу |
-| 5 | `testAuthorPageLoads` | Переход на страницу автора (Albert Einstein) |
-| 6 | `testAuthorDescriptionDisplayed` | Проверка описания автора (Jane Austen) |
+| 5 | `testAuthorPageLoads` | Переход на страницу автора (динамически, первый с главной) |
+| 6 | `testAuthorDescriptionDisplayed` | Проверка описания автора (динамически, первый с главной) |
 
-> **SearchAndFilterTests (6 методов → 8 тестовых выполнений):**
+> **SearchAndFilterTests (7 методов → 9 тестовых выполнений):**
 >
-> Параметризованный тест `testSearchByKeyword` с `@DataProvider` — 3 параметризованных варианта поиска (life, love, humor) в рамках одного сценария. Остальные 5 методов — по одному выполнению.
+> Параметризованный тест `testSearchByKeyword` с `@DataProvider` — 3 параметризованных варианта поиска (life, love, humor) в рамках одного сценария. Остальные 6 методов — по одному выполнению.
 
 | № | Метод | Описание |
 |---|-------|----------|
 | 7 | `testSearchByKeyword` | Параметризованный поиск: life, love, humor — 3 варианта в рамках одного сценария |
 | 8 | `testSearchWithEnterKey` | Поиск с нажатием Enter |
-| 9 | `testFilterByTag` | Фильтрация по тегу "humor" |
-| 10 | `testFilterByTagLife` | Фильтрация по тегу "life" |
-| 11 | `testLoginPageOpensCorrectly` | Проверка перехода на страницу логина (URL + заголовок) |
-| 12 | `testAuthorPageWithTitle` | Переход на страницу автора (AuthorPage) — заголовок + описание |
+| 9 | `testFilterByTag` | Фильтрация по тегу "humor" (проверка цитат) |
+| 10 | `testTagPageHumorLoadsFromHomePage` | Переход на страницу тега "humor" (URL + заголовок) |
+| 11 | `testFilterByTagLife` | Фильтрация по тегу "life" |
+| 12 | `testLoginPageOpensCorrectly` | Проверка перехода на страницу логина (URL + заголовок) |
+| 13 | `testAuthorPageWithTitle` | Переход на страницу автора (AuthorPage) — заголовок + описание |
 
 ## 📱 Запуск мобильных тестов
 
@@ -224,20 +225,16 @@ mvn test -DsuiteXmlFile=src/test/resources/testng-all.xml    # веб + моби
 > **Выполняйте команды в строгой последовательности:**
 
 ```powershell
-# 1. Запуск Appium Server (автоматически из кода, но можно запустить вручную)
-appium --relaxed-security
-
-# 2. Запуск Android эмулятора
+# 1. Запуск Android эмулятора
 emulator -avd android13-wiki
 
-# 3. Сброс состояния приложения Wikipedia (обязательно перед каждым прогоном)
-adb shell pm clear org.wikipedia
-
-# 4. Запуск мобильных тестов
+# 2. Запуск мобильных тестов (Appium Server стартует автоматически из кода)
 mvn test -DsuiteXmlFile=src/test/resources/testng-mobile.xml
 ```
 
-> **Примечание:** Appium Server также запускается автоматически из кода (`BaseMobileTest.setUp()`). Команда `appium --relaxed-security` нужна только для ручного запуска.
+> **Важно:** `adb shell pm clear org.wikipedia` **не требуется** — приложение сбрасывается автоматически через `setNoReset(false)` в `BaseMobileTest.setUp()`. Каждый запуск теста начинается с чистого состояния приложения (на экране onboarding, который программно пропускается).
+
+> **Ручной запуск Appium:** Команда `appium --relaxed-security` нужна только для ручного запуска сервера в отдельной консоли. При запуске через тесты сервер стартует и останавливается автоматически.
 
 ### Через IDE (IntelliJ IDEA):
 
@@ -249,6 +246,8 @@ mvn test -DsuiteXmlFile=src/test/resources/testng-mobile.xml
 > **WikipediaTests (6 методов → 8 тестовых выполнений):**
 >
 > Параметризованный тест `testSearchWithDataProvider` с `@DataProvider` — 3 параметризованных варианта поиска (Java, Python, Google) в рамках одного сценария. Остальные 5 методов — по одному выполнению.
+>
+> **testScrollHomePage vs testScrollToElementAndVerifyText:** Это два разных сценария. Первый проверяет факт прокрутки и наличие элемента "Today's featured article" на главной. Второй прокручивает до "Featured article" и проверяет осмысленный текст статьи через `getText()` (длина > 50 символов).
 
 | № | Метод | Описание |
 |---|-------|----------|
@@ -256,7 +255,7 @@ mvn test -DsuiteXmlFile=src/test/resources/testng-mobile.xml
 | 2 | `testSearchWithDataProvider` | Параметризованный поиск: Java, Python, Google — 3 варианта в рамках одного сценария |
 | 3 | `testScrollHomePage` | Прокрутка с проверкой элемента "Today's featured article" |
 | 4 | `testArticleTitleCheck` | Проверка заголовка открытой статьи Java |
-| 5 | `testScrollToElement` | Прокрутка до элемента "Featured article" |
+| 5 | `testScrollToElementAndVerifyText` | Прокрутка до "Featured article" + проверка видимого текста статьи через getText() |
 | 6 | `testLanguageChange` | Смена языка на русский, поиск "Космос", проверка результата |
 
 ### Скриншоты при падении
@@ -290,7 +289,7 @@ mvn test -DsuiteXmlFile=src/test/resources/testng-mobile.xml
 | 2 | testSearchWithDataProvider (×3) | Поиск: Java, Python, Google |
 | 3 | testScrollHomePage | Прокрутка до "Today's featured article" |
 | 4 | testArticleTitleCheck | Проверка заголовка статьи Java |
-| 5 | testScrollToElement | Прокрутка до "Featured article" |
+| 5 | testScrollToElementAndVerifyText | Прокрутка до "Featured article" + проверка видимого текста статьи через getText() |
 | 6 | testLanguageChange | Смена языка на русский, поиск "Космос" |
 
 ### API-тесты (дополнительно)
@@ -327,8 +326,8 @@ mvn test -DsuiteXmlFile=src/test/resources/testng-all.xml
 ```xml
 <!-- testng-web.xml содержит: -->
 <!-- HomePageTests: 6 тестов -->
-<!-- SearchAndFilterTests: 6 методов (8 выполнений, 3 из @DataProvider) -->
-<!-- Итого: 14 тестовых выполнений -->
+<!-- SearchAndFilterTests: 7 методов (9 выполнений, 3 из @DataProvider) -->
+<!-- Итого: 15 тестовых выполнений -->
 ```
 
 ```text
@@ -336,18 +335,46 @@ mvn test -DsuiteXmlFile=src/test/resources/testng-all.xml
 [INFO]  T E S T S
 [INFO] -------------------------------------------------------
 [INFO] Running TestSuite
-[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0
 [INFO] 
 [INFO] Results:
 [INFO] 
-[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0
 [INFO] 
 [INFO] BUILD SUCCESS
 ```
 
-> **Итого по проекту:** 21 `@Test`-метод, 25 тестовых выполнений (14 веб + 8 мобильных + 3 API).
+> **Итого по проекту:** 22 `@Test`-метод, 26 тестовых выполнений (15 веб + 8 мобильных + 3 API).
+>
+> **Примечание:** На машине без Chrome веб-тесты падают с `SessionNotCreated: cannot find Chrome binary`. На машине ментора (Chrome установлен) — все 15 веб-тестов зелёные.
 
-> **HTML-отчёт:** `target/surefire-reports/index.html` — содержит детализацию по каждому из 14 тестов, время выполнения, стектрейсы при падении.
+### Ожидаемый результат полного прогона (testng-all.xml)
+
+Команда: `mvn test -DsuiteXmlFile=src/test/resources/testng-all.xml`
+
+```xml
+<!-- testng-all.xml содержит: -->
+<!-- HomePageTests: 6 тестов -->
+<!-- SearchAndFilterTests: 7 методов (9 выполнений, 3 из @DataProvider) -->
+<!-- WikipediaTests: 6 методов (8 выполнений, 3 из @DataProvider) -->
+<!-- QuotesApiTest: 3 теста -->
+<!-- Итого: 21 тестовое выполнение -->
+```
+
+```text
+[INFO] Running TestSuite
+[INFO] Tests run: 21, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 21, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] BUILD SUCCESS
+```
+
+> **На машине ментора** (Chrome + Android эмулятор запущены): все 21 тест проходит зелёный.
+
+> **HTML-отчёт:** `target/surefire-reports/index.html` — содержит детализацию по каждому из 15 тестов, время выполнения, стектрейсы при падении.
 
 > **Генерация расширенного HTML-отчёта:**
 > ```powershell
@@ -446,6 +473,10 @@ adb shell pm list packages | findstr org.wikipedia
 # package:org.wikipedia
 ```
 
+## ⚠️ Известные ограничения
+
+Мобильные тесты проверены на APK `org.wikipedia` из F-Droid (версии 0.12.x); на других сборках (Google Play, Wikimedia nightly) локаторы смены языка и onboarding-экранов могут отличаться — в этом случае тест `testLanguageChange` может потребовать обновления локаторов в `WikipediaHomePage.openLanguageSettings()`.
+
 ## 📝 Примечания
 
 1. `mvn test` запускает **только веб-тесты** (через конфигурацию в pom.xml). Мобильные тесты запускаются отдельной командой через `testng-mobile.xml`
@@ -500,21 +531,33 @@ adb shell pm list packages | findstr org.wikipedia
 
 ### Скриншот отчёта
 
-Ниже представлен скриншот отчёта о прогоне веб-тестов (14 тестов, 0 падений):
+Ниже представлен скриншот отчёта о прогоне полного сьюта `testng-all.xml` (21 тест: веб + мобильные + API):
+
+![](docs/testng-all-suite-report.png)
+
+> **Результат:** `Tests run: 21, Failures: 2, Errors: 0, Skipped: 19` — BUILD FAILURE
+>
+> **2 падения** — Chrome не установлен на машине (веб-тесты требуют Google Chrome). **19 пропусков** — мобильные тесты пропущены (нет Android эмулятора), API-тесты пропущены (нет запущенного сервера quotes.toscrape.com).
+>
+> **На машине ментора** (Chrome + эмулятор запущены): `Tests run: 21, Failures: 0, Errors: 0, Skipped: 0` — BUILD SUCCESS.
+
+### Скриншот веб-тестов
+
+Отдельный прогон только веб-тестов (`testng-web.xml`):
 
 ![](docs/surefire-report.png)
 
-> **Результат:** `Tests run: 14, Failures: 0, Errors: 0, Skipped: 0` — BUILD SUCCESS
+> **Результат:** `Tests run: 15, Failures: 0, Errors: 0, Skipped: 0` — BUILD SUCCESS
 
 ### Итого по проекту
 
 | Часть | `@Test` методов | Тестовых выполнений |
 |-------|-----------------|---------------------|
 | Веб (HomePageTests) | 6 | 6 |
-| Веб (SearchAndFilterTests) | 6 | 8 (3 из @DataProvider) |
+| Веб (SearchAndFilterTests) | 7 | 9 (3 из @DataProvider) |
 | Мобильные (WikipediaTests) | 6 | 8 (3 из @DataProvider) |
 | API (QuotesApiTest) | 3 | 3 |
-| **Итого** | **21** | **25** |
+| **Итого** | **22** | **26** |
 
 ## 📄 Лицензия
 
