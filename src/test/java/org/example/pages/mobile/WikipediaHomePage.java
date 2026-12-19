@@ -64,123 +64,6 @@ public class WikipediaHomePage {
     }
 
     /**
-     * Программный пропуск onboarding-экрана.
-     * Вызывается автоматически в BaseMobileTest.setUp(), но может быть вызван вручную.
-     * Алгоритм (без xpath, только By.id / MobileBy.accessibilityId):
-     * 1. Ждём search_container_search (главный экран) — если появился, onboarding пройден
-     * 2. Ищем кнопки пропуска по accessibilityId (MobileBy.accessibilityId)
-     * 3. Если accessibilityId не найден — ищем по тексту в TextView
-     * 4. Нажатая кнопка → ждём search_container_search
-     * 5. Максимум 5 попыток (на случай многостраничного onboarding)
-     * 6. Если ничего не помогло — navigate().back()
-     */
-    public void dismissOnboarding() {
-        WebDriverWait fastWait = new WebDriverWait(driver, Duration.ofSeconds(5));
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
-
-        // Шаг 1: Проверяем, не появился ли сразу главный экран
-        try {
-            fastWait.until(ExpectedConditions.visibilityOfElementLocated(SEARCH_CONTAINER));
-            System.out.println("[WikipediaHomePage] Main screen detected — onboarding already dismissed.");
-            return;
-        } catch (Exception e) {
-            // search_container_search не найден — возможно onboarding, продолжаем
-        }
-
-        // Шаг 2: Ищем и нажимаем кнопки onboarding (максимум 5 экранов)
-        for (int i = 0; i < 5; i++) {
-            try {
-                boolean buttonFound = false;
-
-                // Ищем кнопки по accessibilityId (MobileBy — Appium-специфичный метод)
-                String[] onboardingTexts = {"skip", "next", "done", "get started",
-                        "продолжить", "готово", "далее"};
-
-                for (String text : onboardingTexts) {
-                    try {
-                        // accessibilityId — надёжный способ для Appium
-                        WebElement btn = wait.until(ExpectedConditions.elementToBeClickable(
-                                io.appium.java_client.MobileBy.accessibilityId(text)));
-                        btn.click();
-                        buttonFound = true;
-                        System.out.println("[WikipediaHomePage] Onboarding button '" + text + "' clicked via accessibilityId.");
-                        break;
-                    } catch (Exception ex) {
-                        // accessibilityId не найден — пробуем следующий
-                    }
-                }
-
-                // Если accessibilityId не сработал — ищем по тексту в TextView (без xpath)
-                if (!buttonFound) {
-                    java.util.List<WebElement> textViews =
-                            driver.findElements(By.className("android.widget.TextView"));
-                    for (WebElement tv : textViews) {
-                        String text = tv.getText().trim().toLowerCase();
-                        for (String onboardingText : onboardingTexts) {
-                            if (text.equals(onboardingText)) {
-                                tv.click();
-                                buttonFound = true;
-                                System.out.println("[WikipediaHomePage] Onboarding button '" + text + "' clicked via text.");
-                                break;
-                            }
-                        }
-                        if (buttonFound) break;
-                    }
-                }
-
-                if (!buttonFound) {
-                    // Кнопок onboarding не найдено — пробуем navigate().back()
-                    try {
-                        driver.navigate().back();
-                        System.out.println("[WikipediaHomePage] Onboarding: navigate().back() pressed.");
-                    } catch (Exception ex) {
-                        // Ignore
-                    }
-                }
-
-                // Ждём появления search_container_search после нажатия
-                try {
-                    wait.until(ExpectedConditions.visibilityOfElementLocated(SEARCH_CONTAINER));
-                    System.out.println("[WikipediaHomePage] Onboarding dismissed on attempt " + (i + 1) + ".");
-                    return;
-                } catch (Exception ex) {
-                    // search_container_search не появился — возможно, ещё один экран onboarding
-                    Thread.sleep(1000);
-                }
-
-            } catch (Exception e) {
-                System.out.println("[WikipediaHomePage] Onboarding attempt " + (i + 1) + " failed: " + e.getMessage());
-                try {
-                    Thread.sleep(500);
-                } catch (InterruptedException ie) {
-                    Thread.currentThread().interrupt();
-                }
-            }
-        }
-
-        // Шаг 3: Финальная проверка — если search_container_search так и не появился,
-        // пробуем navigate().back() ещё раз
-        try {
-            for (int i = 0; i < 3; i++) {
-                driver.navigate().back();
-                Thread.sleep(500);
-                try {
-                    fastWait.until(ExpectedConditions.visibilityOfElementLocated(SEARCH_CONTAINER));
-                    System.out.println("[WikipediaHomePage] Onboarding dismissed via back button.");
-                    return;
-                } catch (Exception ex) {
-                    // Continue
-                }
-            }
-        } catch (Exception e) {
-            // Ignore
-        }
-
-        // Шаг 4: Если ничего не помогло — всё равно ждём main screen и продолжаем
-        System.out.println("[WikipediaHomePage] Warning: Could not dismiss onboarding. Tests will check main screen.");
-    }
-
-    /**
      * Прокрутить вниз.
      */
     public void scrollDown() {
@@ -206,19 +89,10 @@ public class WikipediaHomePage {
 
         for (int i = 0; i < maxScrolls; i++) {
             scrollDown();
-            wait.until(driver1 -> {
-                try {
-                    List<WebElement> textViews = driver1.findElements(By.className("android.widget.TextView"));
-                    for (WebElement tv : textViews) {
-                        if (tv.getText().contains(searchText)) {
-                            return true;
-                        }
-                    }
-                    return false;
-                } catch (Exception e) {
-                    return false;
-                }
-            });
+            // Ждём обновления контента после прокрутки
+            new WebDriverWait(driver, Duration.ofSeconds(2)).until(
+                    d -> d.findElements(By.className("android.widget.TextView")).size() > 0
+            );
 
             // Проверить после прокрутки
             try {
@@ -389,18 +263,25 @@ public class WikipediaHomePage {
 
     /**
      * Внутренний метод прокрутки через Appium mobile script.
+     * Использует размеры экрана устройства для корректной прокрутки.
      */
     private void scroll(int startX, int startY) {
         try {
+            // Получаем размеры экрана для корректной прокрутки
+            int width = driver.manage().window().getSize().width;
+            int height = driver.manage().window().getSize().height;
+
             JavascriptExecutor js = (JavascriptExecutor) driver;
             js.executeScript("mobile: swipe", java.util.Map.of(
-                    "startX", 500,
-                    "startY", 1000,
-                    "endX", 500,
-                    "endY", 200
+                    "startX", width / 2,
+                    "startY", height,
+                    "endX", width / 2,
+                    "endY", 0
             ));
-            // Небольшая задержка после прокрутки
-            Thread.sleep(500);
+            // Небольшая задержка после прокрутки — используем явное ожидание
+            new WebDriverWait(driver, Duration.ofSeconds(1)).until(
+                    d -> d.findElements(By.className("android.widget.TextView")).size() > 0
+            );
         } catch (Exception e) {
             System.err.println("Scroll failed: " + e.getMessage());
         }

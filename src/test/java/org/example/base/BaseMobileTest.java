@@ -168,15 +168,21 @@ public class BaseMobileTest {
                     return;
                 } catch (Exception ex) {
                     // search_container_search не появился — возможно, ещё один экран onboarding
-                    Thread.sleep(1000);
+                    // Используем явное ожидание вместо Thread.sleep
+                    new WebDriverWait(driver, Duration.ofSeconds(1)).until(
+                            d -> d.findElements(By.id("org.wikipedia:id/search_container_search")).size() > 0
+                                    || d.findElements(By.className("android.widget.TextView")).size() > 0);
                 }
 
             } catch (Exception e) {
                 System.out.println("Onboarding attempt " + (i + 1) + " failed: " + e.getMessage());
+                // Используем явное ожидание вместо Thread.sleep
                 try {
-                    Thread.sleep(500);
-                } catch (InterruptedException ie) {
-                    Thread.currentThread().interrupt();
+                    new WebDriverWait(driver, Duration.ofSeconds(1)).until(
+                            d -> d.findElements(By.id("org.wikipedia:id/search_container_search")).size() > 0
+                                    || d.findElements(By.className("android.widget.TextView")).size() > 0);
+                } catch (Exception ex) {
+                    // Ignore
                 }
             }
         }
@@ -186,7 +192,10 @@ public class BaseMobileTest {
         try {
             for (int i = 0; i < 3; i++) {
                 driver.navigate().back();
-                Thread.sleep(500);
+                // Используем явное ожидание вместо Thread.sleep
+                new WebDriverWait(driver, Duration.ofSeconds(1)).until(
+                        d -> d.findElements(By.id("org.wikipedia:id/search_container_search")).size() > 0
+                                || d.findElements(By.className("android.widget.TextView")).size() > 0);
                 try {
                     fastWait.until(ExpectedConditions.visibilityOfElementLocated(
                             By.id("org.wikipedia:id/search_container_search")));

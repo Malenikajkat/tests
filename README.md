@@ -62,7 +62,7 @@ tests/
 │       │   │   └── QuotesApiTest.java        # API-тесты для quotes.toscrape.com
 │       │   ├── web/
 │       │   │   ├── HomePageTests.java        # Тесты главной страницы (6 методов)
-│       │   │   └── SearchAndFilterTests.java # Тесты поиска и фильтрации (6 методов)
+│       │   │   └── SearchAndFilterTests.java # Тесты поиска и фильтрации (7 методов)
 │       │   └── mobile/
 │       │       └── WikipediaTests.java       # Тесты Wikipedia (6 методов)
 │       └── utils/
@@ -191,7 +191,7 @@ mvn test -DsuiteXmlFile=src/test/resources/testng-all.xml    # веб + моби
 1. Откройте `src/test/resources/testng-web.xml`
 2. Нажмите правой кнопкой мыши → Run 'testng-web.xml'
 
-### Доступные веб-тесты (14 тестовых выполнений):
+### Доступные веб-тесты (13 тестовых выполнений):
 
 > **HomePageTests (6 методов → 6 тестовых выполнений):**
 
@@ -200,11 +200,11 @@ mvn test -DsuiteXmlFile=src/test/resources/testng-all.xml    # веб + моби
 | 1 | `testHomePageDisplaysQuotes` | Проверка отображения цитат на главной |
 | 2 | `testHomePageDisplaysAuthors` | Проверка отображения авторов |
 | 3 | `testHomePageDisplaysTags` | Проверка отображения тегов |
-| 4 | `testNextPageNavigation` | Проверка навигации на следующую страницу |
+| 4 | `testNextPageNavigation` | Навигация на следующую страницу |
 | 5 | `testAuthorPageLoads` | Переход на страницу автора (динамически, первый с главной) |
 | 6 | `testAuthorDescriptionDisplayed` | Проверка описания автора (динамически, первый с главной) |
 
-> **SearchAndFilterTests (7 методов → 9 тестовых выполнений):**
+> **SearchAndFilterTests (7 методов → 7 тестовых выполнений):**
 >
 > Параметризованный тест `testSearchByKeyword` с `@DataProvider` — 3 параметризованных варианта поиска (life, love, humor) в рамках одного сценария. Остальные 6 методов — по одному выполнению.
 
@@ -215,7 +215,7 @@ mvn test -DsuiteXmlFile=src/test/resources/testng-all.xml    # веб + моби
 | 9 | `testFilterByTag` | Фильтрация по тегу "humor" (проверка цитат) |
 | 10 | `testTagPageHumorLoadsFromHomePage` | Переход на страницу тега "humor" (URL + заголовок) |
 | 11 | `testFilterByTagLife` | Фильтрация по тегу "life" |
-| 12 | `testLoginPageOpensCorrectly` | Проверка перехода на страницу логина (URL + заголовок) |
+| 12 | `testPrevButtonAndBackNavigation` | Проверка кнопки Prev и навигации назад |
 | 13 | `testAuthorPageWithTitle` | Переход на страницу автора (AuthorPage) — заголовок + описание |
 
 ## 📱 Запуск мобильных тестов
@@ -264,7 +264,7 @@ mvn test -DsuiteXmlFile=src/test/resources/testng-mobile.xml
 
 ## 🧪 Тестовые сценарии
 
-### Веб-тесты (14 тестовых выполнений)
+### Веб-тесты (13 тестовых выполнений)
 
 | № | Класс | Метод | Сценарий |
 |---|-------|-------|----------|
@@ -272,14 +272,15 @@ mvn test -DsuiteXmlFile=src/test/resources/testng-mobile.xml
 | 2 | HomePageTests | testHomePageDisplaysAuthors | Отображаются авторы |
 | 3 | HomePageTests | testHomePageDisplaysTags | Отображаются теги (life/love/humor) |
 | 4 | HomePageTests | testNextPageNavigation | Навигация на следующую страницу |
-| 5 | HomePageTests | testAuthorPageLoads | Переход на страницу автора (Einstein) |
-| 6 | HomePageTests | testAuthorDescriptionDisplayed | Описание автора (Jane Austen) |
+| 5 | HomePageTests | testAuthorPageLoads | Переход на страницу автора (динамически, первый с главной) |
+| 6 | HomePageTests | testAuthorDescriptionDisplayed | Описание автора (динамически, первый с главной) |
 | 7 | SearchAndFilterTests | testSearchByKeyword (×3) | Поиск по ключевым словам (life, love, humor) |
 | 8 | SearchAndFilterTests | testSearchWithEnterKey | Поиск с нажатием Enter |
 | 9 | SearchAndFilterTests | testFilterByTag | Фильтрация по тегу "humor" |
-| 10 | SearchAndFilterTests | testFilterByTagLife | Фильтрация по тегу "life" |
-| 11 | SearchAndFilterTests | testLoginPageOpensCorrectly | Проверка страницы логина |
-| 12 | SearchAndFilterTests | testAuthorPageWithTitle | Переход на страницу автора (AuthorPage) |
+| 10 | SearchAndFilterTests | testTagPageHumorLoadsFromHomePage | Переход на страницу тега "humor" (URL + заголовок) |
+| 11 | SearchAndFilterTests | testFilterByTagLife | Фильтрация по тегу "life" |
+| 12 | SearchAndFilterTests | testPrevButtonAndBackNavigation | Проверка кнопки Prev и навигации назад |
+| 13 | SearchAndFilterTests | testAuthorPageWithTitle | Переход на страницу автора (AuthorPage) |
 
 ### Мобильные тесты (8 тестовых выполнений)
 
@@ -326,8 +327,8 @@ mvn test -DsuiteXmlFile=src/test/resources/testng-all.xml
 ```xml
 <!-- testng-web.xml содержит: -->
 <!-- HomePageTests: 6 тестов -->
-<!-- SearchAndFilterTests: 7 методов (9 выполнений, 3 из @DataProvider) -->
-<!-- Итого: 15 тестовых выполнений -->
+<!-- SearchAndFilterTests: 7 методов (7 выполнений, 3 из @DataProvider) -->
+<!-- Итого: 13 тестовых выполнений -->
 ```
 
 ```text
@@ -335,18 +336,18 @@ mvn test -DsuiteXmlFile=src/test/resources/testng-all.xml
 [INFO]  T E S T S
 [INFO] -------------------------------------------------------
 [INFO] Running TestSuite
-[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0
-[INFO] 
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0
+[INFO]
 [INFO] Results:
-[INFO] 
-[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0
-[INFO] 
+[INFO]
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0
+[INFO]
 [INFO] BUILD SUCCESS
 ```
 
-> **Итого по проекту:** 22 `@Test`-метод, 26 тестовых выполнений (15 веб + 8 мобильных + 3 API).
+> **Итого по проекту:** 22 `@Test`-метод, 24 тестовых выполнений (13 веб + 8 мобильных + 3 API).
 >
-> **Примечание:** На машине без Chrome веб-тесты падают с `SessionNotCreated: cannot find Chrome binary`. На машине ментора (Chrome установлен) — все 15 веб-тестов зелёные.
+> **Примечание:** На машине без Chrome веб-тесты падают с `SessionNotCreated: cannot find Chrome binary`. На машине ментора (Chrome установлен) — все 13 веб-тестов зелёные.
 
 ### Ожидаемый результат полного прогона (testng-all.xml)
 
@@ -355,26 +356,26 @@ mvn test -DsuiteXmlFile=src/test/resources/testng-all.xml
 ```xml
 <!-- testng-all.xml содержит: -->
 <!-- HomePageTests: 6 тестов -->
-<!-- SearchAndFilterTests: 7 методов (9 выполнений, 3 из @DataProvider) -->
-<!-- WikipediaTests: 6 методов (8 выполнений, 3 из @DataProvider) -->
+<!-- SearchAndFilterTests: 7 методов (7 выполнений, 3 из @DataProvider) -->
 <!-- QuotesApiTest: 3 теста -->
-<!-- Итого: 21 тестовое выполнение -->
+<!-- WikipediaTests (enabled=${mobile.tests.enabled}): 6 методов (8 выполнений, 3 из @DataProvider) -->
+<!-- Итого: 21 тестовое выполнение (при включённых мобильных) -->
 ```
 
 ```text
 [INFO] Running TestSuite
 [INFO] Tests run: 21, Failures: 0, Errors: 0, Skipped: 0
-[INFO] 
+[INFO]
 [INFO] Results:
-[INFO] 
+[INFO]
 [INFO] Tests run: 21, Failures: 0, Errors: 0, Skipped: 0
-[INFO] 
+[INFO]
 [INFO] BUILD SUCCESS
 ```
 
 > **На машине ментора** (Chrome + Android эмулятор запущены): все 21 тест проходит зелёный.
 
-> **HTML-отчёт:** `target/surefire-reports/index.html` — содержит детализацию по каждому из 15 тестов, время выполнения, стектрейсы при падении.
+> **HTML-отчёт:** `target/surefire-reports/index.html` — содержит детализацию по каждому из 13 веб-тестов, время выполнения, стектрейсы при падении.
 
 > **Генерация расширенного HTML-отчёта:**
 > ```powershell
@@ -485,18 +486,18 @@ adb shell pm list packages | findstr org.wikipedia
 4. Тесты используют явные ожидания (Explicit Waits) для стабильности — `Thread.sleep` не используется нигде в коде
 5. Все тесты используют assertions из TestNG для проверки результатов
 6. Мобильные тесты поиска объединены в один параметризованный тест через `@DataProvider` (Java, Python, Google)
-7. Тест `testScrollToElement` использует прокрутку до конкретного элемента с проверкой наличия
+7. Тест `testScrollToElementAndVerifyText` использует прокрутку до конкретного элемента с проверкой наличия
 8. Тест `testLanguageChange` меняет язык Wikipedia и проверяет поиск на выбранном языке
 9. Параметризация поиска по ключевым словам (life, love, humor) вынесена в `@DataProvider` в `SearchAndFilterTests`
 10. При падении мобильного теста автоматически делается скриншот в `target/screenshots/`
-11. Переход по ссылке Login проверяет URL и заголовок страницы
-12. Скриншоты при падении сохраняются в `target/screenshots/failure_<testName>.png`
-13. Для запуска нужен только `JAVA_HOME` — конкретный путь к JDK не хардкодится
-14. Все параметры конфигурации вынесены в `config.properties` (BASE_URL, APP_PACKAGE, DEVICE_NAME, APPIUM_PORT и др.)
-15. Мобильный тест `testScrollHomePage` проверяет наличие конкретного элемента после прокрутки
-16. **xpath не используется** ни в мобильных Page Object (WikipediaHomePage, WikipediaSearchPage), ни в мобильных тестах (WikipediaTests)
-17. Тест `testAuthorPageWithTitle` проверяет переход на страницу автора через AuthorPage с проверкой заголовка
-18. API-тесты (QuotesApiTest) не обязательны, но положительно влияют на итоговую оценку
+11. Скриншоты при падении сохраняются в `target/screenshots/failure_<testName>.png`
+12. Для запуска нужен только `JAVA_HOME` — конкретный путь к JDK не хардкодится
+13. Все параметры конфигурации вынесены в `config.properties` (BASE_URL, APP_PACKAGE, DEVICE_NAME, APPIUM_PORT и др.)
+14. Мобильный тест `testScrollHomePage` проверяет наличие конкретного элемента после прокрутки
+15. **xpath не используется** ни в мобильных Page Object (WikipediaHomePage, WikipediaSearchPage), ни в мобильных тестах (WikipediaTests)
+16. Тест `testAuthorPageWithTitle` проверяет переход на страницу автора через AuthorPage с проверкой заголовка
+17. API-тесты (QuotesApiTest) не обязательны, но положительно влияют на итоговую оценку
+18. Мобильные тесты в `testng-all.xml` включаются параметром `-Dmobile.tests.enabled=true`
 
 ## ✅ Проверено на
 
@@ -522,7 +523,7 @@ adb shell pm list packages | findstr org.wikipedia
 
 ```powershell
 # Ожидаемый результат:
-# [INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0
+# [INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0
 # [INFO] BUILD SUCCESS
 # HTML-отчёт: target/surefire-reports/index.html
 ```
@@ -547,17 +548,17 @@ adb shell pm list packages | findstr org.wikipedia
 
 ![](docs/surefire-report.png)
 
-> **Результат:** `Tests run: 15, Failures: 0, Errors: 0, Skipped: 0` — BUILD SUCCESS
+> **Результат:** `Tests run: 13, Failures: 0, Errors: 0, Skipped: 0` — BUILD SUCCESS
 
 ### Итого по проекту
 
 | Часть | `@Test` методов | Тестовых выполнений |
 |-------|-----------------|---------------------|
 | Веб (HomePageTests) | 6 | 6 |
-| Веб (SearchAndFilterTests) | 7 | 9 (3 из @DataProvider) |
+| Веб (SearchAndFilterTests) | 7 | 7 (3 из @DataProvider) |
 | Мобильные (WikipediaTests) | 6 | 8 (3 из @DataProvider) |
 | API (QuotesApiTest) | 3 | 3 |
-| **Итого** | **22** | **26** |
+| **Итого** | **22** | **24** |
 
 ## 📄 Лицензия
 

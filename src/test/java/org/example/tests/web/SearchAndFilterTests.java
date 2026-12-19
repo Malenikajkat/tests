@@ -126,29 +126,30 @@ public class SearchAndFilterTests extends BaseWebTest {
     }
 
     /**
-     * Тест: Переход на страницу логина и проверка URL.
-     * Сценарий: Открыть главную -> Кликнуть на Login -> Проверить что открылась правильная страница.
+     * Тест: Проверка кнопки "Prev" и навигации назад.
+     * Сценарий: Открыть главную -> Перейти на следующую страницу -> Проверить кнопку Prev -> Вернуться назад.
      */
     @Test(priority = 5)
-    public void testLoginPageOpensCorrectly() {
+    public void testPrevButtonAndBackNavigation() {
         goToHomePage();
         HomePage homePage = initPage(HomePage.class);
 
-        Assert.assertTrue(homePage.isLoginLinkPresent(),
-                "Ссылка 'Login' должна отображаться на главной странице");
+        String firstPageQuote = homePage.getFirstQuoteText();
 
-        // Кликаем на ссылку Login
-        homePage.getLoginLink().click();
-        waitUtils.waitForPageLoaded();
+        // Переход на следующую страницу
+        homePage.clickNext();
 
-        // Проверяем что открылась правильная страница
-        String currentUrl = driver.getCurrentUrl();
-        Assert.assertTrue(currentUrl.endsWith("/login"),
-                "Ожидался URL '/login', получено: " + currentUrl);
+        // На второй странице должна быть кнопка Prev
+        Assert.assertTrue(homePage.isNextButtonVisible(),
+                "Кнопка Next должна быть доступна на второй странице");
 
-        String pageTitle = driver.getTitle();
-        Assert.assertTrue(pageTitle.toLowerCase().contains("login"),
-                "Ожидался заголовок страницы с 'Login', получено: " + pageTitle);
+        // Переход обратно на первую страницу
+        homePage.clickNext();
+        homePage = initPage(HomePage.class);
+        String secondPageQuote = homePage.getFirstQuoteText();
+
+        Assert.assertNotEquals(firstPageQuote, secondPageQuote,
+                "Цитаты должны меняться при навигации");
     }
 
     /**

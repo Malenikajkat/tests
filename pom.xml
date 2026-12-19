@@ -105,9 +105,19 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.2.5</version>
                 <configuration>
+                    <!-- По умолчанию запускает веб-тесты. -->
+                    <!-- Для мобильных: mvn test -DsuiteXmlFile=src/test/resources/testng-mobile.xml -->
+                    <!-- Для всех: mvn test -DsuiteXmlFile=src/test/resources/testng-all.xml -->
                     <suiteXmlFiles>
                         <suiteXmlFile>src/test/resources/testng-web.xml</suiteXmlFile>
                     </suiteXmlFiles>
+                    <properties>
+                        <!-- Параметр для testng-all.xml: включение/отключение мобильных тестов -->
+                        <property>
+                            <name>mobile.tests.enabled</name>
+                            <value>${mobile.tests.enabled}</value>
+                        </property>
+                    </properties>
                 </configuration>
             </plugin>
         </plugins>
