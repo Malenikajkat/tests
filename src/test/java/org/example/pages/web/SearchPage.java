@@ -18,6 +18,13 @@ public class SearchPage {
     private final WebDriver driver;
     private final WaitUtils waitUtils;
 
+    // Локаторы элементов — константы класса для корректного выделения локаторов
+    private static final By SEARCH_INPUT = By.id("search-box");
+    private static final By SEARCH_BUTTON_LOCATOR = By.id("search-button");
+    private static final By SEARCH_RESULT = By.cssSelector(".quote");
+    private static final By RESULT_TEXT = By.cssSelector(".text");
+    private static final By TOTAL_RESULTS = By.cssSelector(".control .total");
+
     @FindBy(id = "search-box")
     private WebElement searchInput;
 
@@ -40,7 +47,7 @@ public class SearchPage {
      * Выполнить поиск по заданному тексту.
      */
     public SearchPage search(String query) {
-        waitUtils.waitForElementVisible(By.id("search-box"));
+        waitUtils.waitForElementVisible(SEARCH_INPUT);
         searchInput.clear();
         searchInput.sendKeys(query);
         searchButton.click();
@@ -52,7 +59,7 @@ public class SearchPage {
      * Выполнить поиск по заданному тексту с нажатием Enter.
      */
     public SearchPage searchWithEnter(String query) {
-        waitUtils.waitForElementVisible(By.id("search-box"));
+        waitUtils.waitForElementVisible(SEARCH_INPUT);
         searchInput.clear();
         searchInput.sendKeys(query, Keys.RETURN);
         waitUtils.waitForPageLoaded();
@@ -63,7 +70,7 @@ public class SearchPage {
      * Ввести текст в поле поиска.
      */
     public SearchPage enterQuery(String query) {
-        waitUtils.waitForElementVisible(By.id("search-box"));
+        waitUtils.waitForElementVisible(SEARCH_INPUT);
         searchInput.clear();
         searchInput.sendKeys(query);
         return this;
@@ -73,7 +80,7 @@ public class SearchPage {
      * Нажать кнопку поиска.
      */
     public SearchPage clickSearch() {
-        waitUtils.waitForElementClickable(By.id("search-button"));
+        waitUtils.waitForElementClickable(SEARCH_BUTTON_LOCATOR);
         searchButton.click();
         waitUtils.waitForPageLoaded();
         return this;
@@ -91,7 +98,7 @@ public class SearchPage {
      */
     public List<String> getSearchResultTexts() {
         return searchResults.stream()
-                .map(el -> el.findElement(By.cssSelector(".text")).getText().replace("\"", "").trim())
+                .map(el -> el.findElement(RESULT_TEXT).getText().replace("\"", "").trim())
                 .toList();
     }
 

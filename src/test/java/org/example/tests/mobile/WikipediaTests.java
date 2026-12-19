@@ -32,6 +32,10 @@ import java.util.List;
  */
 public class WikipediaTests extends BaseMobileTest {
 
+    // Локаторы элементов — константы класса для корректного выделения локаторов
+    private static final By SEARCH_CONTAINER = By.id("org.wikipedia:id/search_container_search");
+    private static final By TEXT_VIEW = By.className("android.widget.TextView");
+
     /**
      * После каждого метода — скриншот при падении и возврат на главный экран.
      */
@@ -46,13 +50,12 @@ public class WikipediaTests extends BaseMobileTest {
             try {
                 for (int i = 0; i < 5; i++) {
                     try {
-                        driver.findElement(By.id("org.wikipedia:id/search_container_search"));
+                        driver.findElement(SEARCH_CONTAINER);
                         break;
                     } catch (Exception e) {
                         driver.navigate().back();
                         new WebDriverWait(driver, Duration.ofSeconds(15)).until(
-                                ExpectedConditions.visibilityOfElementLocated(
-                                        By.id("org.wikipedia:id/search_container_search")));
+                                ExpectedConditions.visibilityOfElementLocated(SEARCH_CONTAINER));
                     }
                 }
             } catch (Exception e) {
@@ -87,11 +90,10 @@ public class WikipediaTests extends BaseMobileTest {
 
         // Ждём появления search_container_search — надёжный индикатор главного экрана
         WebDriverWait wait = createDefaultWait();
-        wait.until(ExpectedConditions.visibilityOfElementLocated(
-                By.id("org.wikipedia:id/search_container_search")));
+        wait.until(ExpectedConditions.visibilityOfElementLocated(SEARCH_CONTAINER));
 
         // Дополнительная проверка: на главной должны быть элементы
-        List<WebElement> textViews = driver.findElements(By.className("android.widget.TextView"));
+        List<WebElement> textViews = driver.findElements(TEXT_VIEW);
         Assert.assertTrue(textViews.size() > 3,
                 "На главной странице должны быть элементы, найдено: " + textViews.size());
 
@@ -139,7 +141,7 @@ public class WikipediaTests extends BaseMobileTest {
         // Возвращаемся на главную
         searchPage.pressBack();
         wait.until(driver1 ->
-                driver1.findElements(By.id("org.wikipedia:id/search_container_search")).size() > 0
+                driver1.findElements(SEARCH_CONTAINER).size() > 0
         );
     }
 
@@ -153,7 +155,7 @@ public class WikipediaTests extends BaseMobileTest {
 
         WebDriverWait wait = createDefaultWait();
         wait.until(driver1 ->
-                driver1.findElements(By.className("android.widget.TextView")).size() > 3
+                driver1.findElements(TEXT_VIEW).size() > 3
         );
 
         WikipediaHomePage homePage = new WikipediaHomePage(driver);
@@ -240,7 +242,7 @@ public class WikipediaTests extends BaseMobileTest {
         WebDriverWait wait = createDefaultWait();
         wait.until(driver1 -> {
             try {
-                List<WebElement> textViews = driver1.findElements(By.className("android.widget.TextView"));
+                List<WebElement> textViews = driver1.findElements(TEXT_VIEW);
                 for (WebElement tv : textViews) {
                     String text = tv.getText().trim();
                     // Проверяем что элемент имеет осмысленную длину (не просто заголовок)
@@ -255,7 +257,7 @@ public class WikipediaTests extends BaseMobileTest {
         });
 
         // Получаем видимый текст и проверяем что он не пустой
-        List<WebElement> textViews = driver.findElements(By.className("android.widget.TextView"));
+        List<WebElement> textViews = driver.findElements(TEXT_VIEW);
         boolean foundSubstantialText = false;
         for (WebElement tv : textViews) {
             String text = tv.getText().trim();
@@ -289,8 +291,7 @@ public class WikipediaTests extends BaseMobileTest {
             homePage.selectLanguage("Русский");
 
             WebDriverWait wait = createDefaultWait();
-            wait.until(ExpectedConditions.visibilityOfElementLocated(
-                    By.id("org.wikipedia:id/search_container_search")));
+            wait.until(ExpectedConditions.visibilityOfElementLocated(SEARCH_CONTAINER));
 
             homePage.openSearch();
             WikipediaSearchPage searchPage = new WikipediaSearchPage(driver);
@@ -315,8 +316,7 @@ public class WikipediaTests extends BaseMobileTest {
                 homePage.openLanguageSettings();
                 homePage.selectLanguage(originalLanguage);
                 WebDriverWait wait = createDefaultWait();
-                wait.until(ExpectedConditions.visibilityOfElementLocated(
-                        By.id("org.wikipedia:id/search_container_search")));
+                wait.until(ExpectedConditions.visibilityOfElementLocated(SEARCH_CONTAINER));
             } catch (Exception e) {
                 System.err.println("Could not restore original language: " + e.getMessage());
             }
@@ -328,7 +328,7 @@ public class WikipediaTests extends BaseMobileTest {
      */
     private String detectCurrentLanguage() {
         try {
-            List<WebElement> textViews = driver.findElements(By.className("android.widget.TextView"));
+            List<WebElement> textViews = driver.findElements(TEXT_VIEW);
             for (WebElement el : textViews) {
                 String text = el.getText().trim();
                 if (text.contains("Wikipedia") || text.length() > 10) {

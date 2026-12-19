@@ -29,6 +29,10 @@ import java.time.Duration;
  */
 public class BaseMobileTest {
 
+    // Локаторы элементов — константы класса для корректного выделения локаторов
+    private static final By SEARCH_CONTAINER = By.id("org.wikipedia:id/search_container_search");
+    private static final By TEXT_VIEW = By.className("android.widget.TextView");
+
     protected AndroidDriver driver;
     protected AppiumDriverLocalService appiumService;
 
@@ -101,8 +105,7 @@ public class BaseMobileTest {
 
         // Шаг 1: Проверяем, не появился ли сразу главный экран
         try {
-            fastWait.until(ExpectedConditions.visibilityOfElementLocated(
-                    By.id("org.wikipedia:id/search_container_search")));
+            fastWait.until(ExpectedConditions.visibilityOfElementLocated(SEARCH_CONTAINER));
             System.out.println("Main screen detected — onboarding already dismissed.");
             return;
         } catch (Exception e) {
@@ -134,9 +137,9 @@ public class BaseMobileTest {
 
                 // Если accessibilityId не сработал — ищем по тексту в TextView (без xpath)
                 if (!buttonFound) {
-                    java.util.List<org.openqa.selenium.WebElement> textViews =
-                            driver.findElements(By.className("android.widget.TextView"));
-                    for (org.openqa.selenium.WebElement tv : textViews) {
+                    java.util.List<WebElement> textViews =
+                            driver.findElements(TEXT_VIEW);
+                    for (WebElement tv : textViews) {
                         String text = tv.getText().trim().toLowerCase();
                         for (String onboardingText : onboardingTexts) {
                             if (text.equals(onboardingText)) {
@@ -162,16 +165,15 @@ public class BaseMobileTest {
 
                 // Ждём появления search_container_search после нажатия
                 try {
-                    wait.until(ExpectedConditions.visibilityOfElementLocated(
-                            By.id("org.wikipedia:id/search_container_search")));
+                    wait.until(ExpectedConditions.visibilityOfElementLocated(SEARCH_CONTAINER));
                     System.out.println("Onboarding dismissed on attempt " + (i + 1) + ".");
                     return;
                 } catch (Exception ex) {
                     // search_container_search не появился — возможно, ещё один экран onboarding
                     // Используем явное ожидание вместо Thread.sleep
                     new WebDriverWait(driver, Duration.ofSeconds(1)).until(
-                            d -> d.findElements(By.id("org.wikipedia:id/search_container_search")).size() > 0
-                                    || d.findElements(By.className("android.widget.TextView")).size() > 0);
+                            d -> d.findElements(SEARCH_CONTAINER).size() > 0
+                                    || d.findElements(TEXT_VIEW).size() > 0);
                 }
 
             } catch (Exception e) {
@@ -179,8 +181,8 @@ public class BaseMobileTest {
                 // Используем явное ожидание вместо Thread.sleep
                 try {
                     new WebDriverWait(driver, Duration.ofSeconds(1)).until(
-                            d -> d.findElements(By.id("org.wikipedia:id/search_container_search")).size() > 0
-                                    || d.findElements(By.className("android.widget.TextView")).size() > 0);
+                            d -> d.findElements(SEARCH_CONTAINER).size() > 0
+                                    || d.findElements(TEXT_VIEW).size() > 0);
                 } catch (Exception ex) {
                     // Ignore
                 }
@@ -194,11 +196,11 @@ public class BaseMobileTest {
                 driver.navigate().back();
                 // Используем явное ожидание вместо Thread.sleep
                 new WebDriverWait(driver, Duration.ofSeconds(1)).until(
-                        d -> d.findElements(By.id("org.wikipedia:id/search_container_search")).size() > 0
-                                || d.findElements(By.className("android.widget.TextView")).size() > 0);
+                        d -> d.findElements(SEARCH_CONTAINER).size() > 0
+                                || d.findElements(TEXT_VIEW).size() > 0);
                 try {
                     fastWait.until(ExpectedConditions.visibilityOfElementLocated(
-                            By.id("org.wikipedia:id/search_container_search")));
+                            SEARCH_CONTAINER));
                     System.out.println("Onboarding dismissed via back button.");
                     return;
                 } catch (Exception ex) {
@@ -265,9 +267,8 @@ public class BaseMobileTest {
         WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(30));
         wait.until(driver1 -> {
             try {
-                return driver1.findElements(
-                        By.id("org.wikipedia:id/search_container_search")).size() > 0
-                        || driver1.findElements(By.className("android.widget.TextView")).size() > 5;
+                return driver1.findElements(SEARCH_CONTAINER).size() > 0
+                        || driver1.findElements(TEXT_VIEW).size() > 5;
             } catch (Exception e) {
                 return false;
             }

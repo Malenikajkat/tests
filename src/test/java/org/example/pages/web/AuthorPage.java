@@ -17,6 +17,13 @@ public class AuthorPage {
     private final WebDriver driver;
     private final WaitUtils waitUtils;
 
+    // Локаторы элементов — константы класса для корректного выделения локаторов
+    private static final By AUTHOR_TITLE = By.cssSelector(".author-title");
+    private static final By AUTHOR_BIRTHDAY = By.cssSelector(".author-birthday");
+    private static final By AUTHOR_DESCRIPTION = By.cssSelector(".author-description");
+    private static final By AUTHOR_QUOTE = By.cssSelector(".quote");
+    private static final By AUTHOR_LINK = By.cssSelector("a[href*=\"/author/\"]");
+
     @FindBy(css = ".author-title")
     private WebElement authorName;
 
@@ -39,8 +46,8 @@ public class AuthorPage {
      * Перейти на страницу автора по ссылке.
      */
     public AuthorPage goToAuthor(String authorLink) {
-        waitUtils.waitForElementClickable(By.cssSelector("a[href*=\"/author/\"]"));
-        List<WebElement> authorLinks = driver.findElements(By.cssSelector("a[href*=\"/author/\"]"));
+        waitUtils.waitForElementClickable(AUTHOR_LINK);
+        List<WebElement> authorLinks = driver.findElements(AUTHOR_LINK);
         for (WebElement link : authorLinks) {
             if (link.getAttribute("href").contains(authorLink)) {
                 link.click();
@@ -55,7 +62,7 @@ public class AuthorPage {
      * Получить имя автора.
      */
     public String getAuthorName() {
-        waitUtils.waitForElementVisible(By.cssSelector(".author-title"));
+        waitUtils.waitForElementVisible(AUTHOR_TITLE);
         return authorName.getText();
     }
 
@@ -63,7 +70,7 @@ public class AuthorPage {
      * Получить описание автора.
      */
     public String getAuthorDescription() {
-        waitUtils.waitForElementVisible(By.cssSelector(".author-description"));
+        waitUtils.waitForElementVisible(AUTHOR_DESCRIPTION);
         return authorDescription.getText();
     }
 

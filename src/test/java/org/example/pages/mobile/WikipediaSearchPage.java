@@ -15,11 +15,11 @@ import java.util.List;
  */
 public class WikipediaSearchPage {
 
-    // Локаторы элементов
+    // Локаторы элементов — константы класса для корректного выделения локаторов
     private static final By SEARCH_FIELD = By.id("org.wikipedia:id/search_src_text");
     private static final By SEARCH_CONTAINER = By.id("org.wikipedia:id/search_container_search");
     private static final By ARTICLE_TITLE = By.id("org.wikipedia:id/page_title_text");
-    private static final By SEARCH_RESULT_ITEM = By.className("android.widget.TextView");
+    private static final By TEXT_VIEW = By.className("android.widget.TextView");
 
     private final AndroidDriver driver;
     private final Duration defaultTimeout;
@@ -64,7 +64,7 @@ public class WikipediaSearchPage {
             wait.until(ExpectedConditions.visibilityOfElementLocated(ARTICLE_TITLE));
 
             // Нажать на первый результат
-            List<WebElement> results = driver.findElements(By.className("android.widget.TextView"));
+            List<WebElement> results = driver.findElements(TEXT_VIEW);
             for (WebElement result : results) {
                 String text = result.getText().trim();
                 if (!text.isEmpty() && text.length() > 20 && !text.contains("Wikipedia")) {
@@ -102,7 +102,7 @@ public class WikipediaSearchPage {
      */
     public boolean areSearchResultsDisplayed() {
         try {
-            List<WebElement> results = driver.findElements(By.className("android.widget.TextView"));
+            List<WebElement> results = driver.findElements(TEXT_VIEW);
             return results.size() > 2;
         } catch (Exception e) {
             return false;

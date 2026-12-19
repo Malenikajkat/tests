@@ -18,7 +18,18 @@ public class HomePage {
     private final WebDriver driver;
     private final WaitUtils waitUtils;
 
-    // Локаторы элементов
+    // Локаторы элементов — константы класса для корректного выделения локаторов
+    private static final By QUOTE_ELEMENT = By.cssSelector(".quote");
+    private static final By QUOTE_TEXT = By.cssSelector(".quote .text");
+    private static final By QUOTE_AUTHOR = By.cssSelector(".quote .author");
+    private static final By TAG_LINK = By.cssSelector(".quote .tags a.tag");
+    private static final By NEXT_BUTTON = By.cssSelector(".next a");
+    private static final By PREV_BUTTON = By.cssSelector(".prev a");
+    private static final By LOGIN_LINK = By.cssSelector(".col-md-8 a[href=\"/login\"]");
+    private static final By PAGE_TITLE = By.cssSelector("h1.title");
+    private static final By SEARCH_BOX = By.id("search-box");
+    private static final By SEARCH_BUTTON = By.cssSelector("#search-button");
+
     @FindBy(css = ".quote")
     private List<WebElement> quotes;
 
@@ -59,7 +70,7 @@ public class HomePage {
      * Получить ссылку Login.
      */
     public WebElement getLoginLink() {
-        waitUtils.waitForElementVisible(By.cssSelector(".col-md-8 a[href=\"/login\"]"));
+        waitUtils.waitForElementVisible(LOGIN_LINK);
         return loginLink;
     }
 
@@ -67,7 +78,7 @@ public class HomePage {
      * Получить список всех цитат на странице.
      */
     public List<WebElement> getQuotes() {
-        waitUtils.waitForElementVisible(By.cssSelector(".quote"));
+        waitUtils.waitForElementVisible(QUOTE_ELEMENT);
         return quotes;
     }
 
@@ -82,7 +93,7 @@ public class HomePage {
      * Получить текст первой цитаты.
      */
     public String getFirstQuoteText() {
-        List<WebElement> quoteTexts = driver.findElements(By.cssSelector(".quote .text"));
+        List<WebElement> quoteTexts = driver.findElements(QUOTE_TEXT);
         if (!quoteTexts.isEmpty()) {
             String text = quoteTexts.get(0).getText();
             return text.replace("\"", "").trim();
@@ -94,7 +105,7 @@ public class HomePage {
      * Получить автора первой цитаты.
      */
     public String getFirstQuoteAuthor() {
-        List<WebElement> quoteAuthors = driver.findElements(By.cssSelector(".quote .author"));
+        List<WebElement> quoteAuthors = driver.findElements(QUOTE_AUTHOR);
         if (!quoteAuthors.isEmpty()) {
             return quoteAuthors.get(0).getText().trim();
         }
@@ -105,7 +116,7 @@ public class HomePage {
      * Получить список всех тегов на странице.
      */
     public List<String> getAllTags() {
-        List<WebElement> tagElements = driver.findElements(By.cssSelector(".quote .tags a.tag"));
+        List<WebElement> tagElements = driver.findElements(TAG_LINK);
         return tagElements.stream()
                 .map(WebElement::getText)
                 .toList();
@@ -115,8 +126,8 @@ public class HomePage {
      * Нажать кнопку "Next" для перехода на следующую страницу.
      */
     public HomePage clickNext() {
-        waitUtils.waitForElementClickable(By.cssSelector(".next a"));
-        WebElement next = driver.findElement(By.cssSelector(".next a"));
+        waitUtils.waitForElementClickable(NEXT_BUTTON);
+        WebElement next = driver.findElement(NEXT_BUTTON);
         if (next.isEnabled()) {
             next.click();
             waitUtils.waitForPageLoaded();
@@ -128,7 +139,7 @@ public class HomePage {
      * Проверить, что кнопка Next доступна.
      */
     public boolean isNextButtonVisible() {
-        return driver.findElements(By.cssSelector(".next a")).size() > 0;
+        return driver.findElements(NEXT_BUTTON).size() > 0;
     }
 
     /**
@@ -142,7 +153,7 @@ public class HomePage {
      * Получить список авторов на странице.
      */
     public List<String> getAllAuthors() {
-        List<WebElement> authorElements = driver.findElements(By.cssSelector(".quote .author"));
+        List<WebElement> authorElements = driver.findElements(QUOTE_AUTHOR);
         return authorElements.stream()
                 .map(WebElement::getText)
                 .map(String::trim)
@@ -173,8 +184,8 @@ public class HomePage {
      * Проверить, что ссылка Login отображается и содержит правильный URL.
      */
     public boolean isLoginLinkPresent() {
-        waitUtils.waitForElementVisible(By.cssSelector(".col-md-8 a[href=\"/login\"]"));
-        WebElement loginLink = driver.findElement(By.cssSelector(".col-md-8 a[href=\"/login\"]"));
+        waitUtils.waitForElementVisible(LOGIN_LINK);
+        WebElement loginLink = driver.findElement(LOGIN_LINK);
         return loginLink.isDisplayed()
                 && loginLink.getAttribute("href").endsWith("/login");
     }

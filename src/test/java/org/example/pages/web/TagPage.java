@@ -17,6 +17,9 @@ public class TagPage {
     private final WebDriver driver;
     private final WaitUtils waitUtils;
 
+    // Локаторы элементов — константы класса для корректного выделения локаторов
+    private static final By TAG_QUOTE = By.cssSelector(".quote");
+
     @FindBy(css = ".quote")
     private List<WebElement> tagQuotes;
 

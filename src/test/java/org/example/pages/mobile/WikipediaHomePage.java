@@ -1,8 +1,10 @@
 package org.example.pages.mobile;
 
 import io.appium.java_client.android.AndroidDriver;
+import io.appium.java_client.touch.TouchAction;
+import io.appium.java_client.touch.WaitOptions;
+import io.appium.java_client.touch.offset.PointOption;
 import org.openqa.selenium.By;
-import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
@@ -16,13 +18,14 @@ import java.util.List;
  */
 public class WikipediaHomePage {
 
-    // Локаторы элементов — используются By.id() / By.className() для стабильности
+    // Локаторы элементов — константы класса для корректного выделения локаторов
     private static final By SEARCH_CONTAINER = By.id("org.wikipedia:id/search_container_search");
     private static final By SEARCH_FIELD = By.id("org.wikipedia:id/search_src_text");
     private static final By SEARCH_ICON = By.id("org.wikipedia:id/search_button");
     private static final By MENU_BUTTON = By.id("org.wikipedia:id/menu_clear_focus");
     private static final By SETTINGS_TEXT = By.id("org.wikipedia:id/menu_clear_focus");
     private static final By ACTION_BAR_MENU = By.id("org.wikipedia:id/action_bar_tab_container");
+    private static final By TEXT_VIEW = By.className("android.widget.TextView");
 
     private final AndroidDriver driver;
     private final Duration defaultTimeout;
@@ -91,12 +94,12 @@ public class WikipediaHomePage {
             scrollDown();
             // Ждём обновления контента после прокрутки
             new WebDriverWait(driver, Duration.ofSeconds(2)).until(
-                    d -> d.findElements(By.className("android.widget.TextView")).size() > 0
+                    d -> d.findElements(TEXT_VIEW).size() > 0
             );
 
             // Проверить после прокрутки
             try {
-                List<WebElement> textViews = driver.findElements(By.className("android.widget.TextView"));
+                List<WebElement> textViews = driver.findElements(TEXT_VIEW);
                 for (WebElement tv : textViews) {
                     if (tv.getText().contains(searchText)) {
                         return true;
@@ -114,7 +117,7 @@ public class WikipediaHomePage {
      */
     public boolean isElementVisible(String searchText) {
         try {
-            List<WebElement> textViews = driver.findElements(By.className("android.widget.TextView"));
+            List<WebElement> textViews = driver.findElements(TEXT_VIEW);
             for (WebElement tv : textViews) {
                 if (tv.getText().contains(searchText) && tv.isDisplayed()) {
                     return true;
@@ -134,7 +137,7 @@ public class WikipediaHomePage {
         // Нажать на меню (три точки или иконка меню)
         try {
             WebElement menu = wait.until(ExpectedConditions.elementToBeClickable(
-                    By.id("org.wikipedia:id/action_bar_tab_container")));
+                    ACTION_BAR_MENU));
             menu.click();
         } catch (Exception e) {
             // Попробовать через accessibility
@@ -166,7 +169,7 @@ public class WikipediaHomePage {
 
             // Открыть меню настроек
             WebElement menuButton = wait.until(ExpectedConditions.elementToBeClickable(
-                    By.id("org.wikipedia:id/action_bar_tab_container")));
+                    ACTION_BAR_MENU));
             menuButton.click();
 
             // Найти и нажать "Settings" — ищем TextView с текстом "Settings"
@@ -192,7 +195,7 @@ public class WikipediaHomePage {
      * Используется вместо xpath для стабильности.
      */
     private WebElement findTextViewByText(String text) {
-        List<WebElement> textViews = driver.findElements(By.className("android.widget.TextView"));
+        List<WebElement> textViews = driver.findElements(TEXT_VIEW);
         for (WebElement tv : textViews) {
             if (tv.getText().equals(text)) {
                 return tv;
@@ -225,9 +228,9 @@ public class WikipediaHomePage {
         } catch (Exception e) {
             // Fallback: поиск по тексту
             try {
-                List<WebElement> textViews = driver.findElements(By.className("android.widget.TextView"));
+                List<WebElement> textViews = driver.findElements(TEXT_VIEW);
                 for (WebElement tv : textViews) {
-                    if (tv.getText().equals(languageName)) {
+                    if (tv.getText().contains(languageName)) {
                         tv.click();
                         break;
                     }
@@ -239,15 +242,14 @@ public class WikipediaHomePage {
     }
 
     /**
-     * Получить заголовки статей на главной странице.
+     * Получить список заголовков статей на главной.
      */
     public List<String> getArticleTitles() {
         try {
-            List<WebElement> textViews = driver.findElements(By.className("android.widget.TextView"));
+            List<WebElement> textViews = driver.findElements(TEXT_VIEW);
             return textViews.stream()
                     .map(WebElement::getText)
-                    .filter(text -> !text.isEmpty() && text.length() > 10)
-                    .limit(20)
+                    .filter(text -> !text.isEmpty() && text.length() > 5)
                     .toList();
         } catch (Exception e) {
             return List.of();
@@ -255,35 +257,19 @@ public class WikipediaHomePage {
     }
 
     /**
-     * Нажать кнопку "Назад".
-     */
-    public void pressBack() {
-        driver.navigate().back();
-    }
-
-    /**
-     * Внутренний метод прокрутки через Appium mobile script.
-     * Использует размеры экрана устройства для корректной прокрутки.
+     * Прокрутить на указанное расстояние с помощью TouchAction (совместимо с Appium 8.5.0).
      */
     private void scroll(int startX, int startY) {
-        try {
-            // Получаем размеры экрана для корректной прокрутки
-            int width = driver.manage().window().getSize().width;
-            int height = driver.manage().window().getSize().height;
+        int width = driver.manage().window().getSize().width;
+        int height = driver.manage().window().getSize().height;
+        int centerY = height / 2;
+        int centerX = width / 2;
 
-            JavascriptExecutor js = (JavascriptExecutor) driver;
-            js.executeScript("mobile: swipe", java.util.Map.of(
-                    "startX", width / 2,
-                    "startY", height,
-                    "endX", width / 2,
-                    "endY", 0
-            ));
-            // Небольшая задержка после прокрутки — используем явное ожидание
-            new WebDriverWait(driver, Duration.ofSeconds(1)).until(
-                    d -> d.findElements(By.className("android.widget.TextView")).size() > 0
-            );
-        } catch (Exception e) {
-            System.err.println("Scroll failed: " + e.getMessage());
-        }
+        new TouchAction<>(driver)
+                .press(PointOption.point(centerX, centerY + startY))
+                .waitAction(WaitOptions.waitOptions(Duration.ofMillis(300)))
+                .moveTo(PointOption.point(centerX, centerY))
+                .release()
+                .perform();
     }
 }
