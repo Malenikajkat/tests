@@ -128,13 +128,14 @@ public class HomePage {
      * @param tagName имя тега (например, "humor", "life")
      */
     public HomePage clickTag(String tagName) {
-        By tagLocator = By.cssSelector(".quote .tags a.tag[href*='/tag/" + tagName.toLowerCase() + "']");
-        WebElement tagLink = waitUtils.waitForElementClickable(tagLocator);
+        // Используем облако тегов справа — теги уникальны
+        By tagLocator = By.cssSelector(".tags-box a.tag[href*='/tag/" + tagName.toLowerCase() + "']");
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+        WebElement tagLink = wait.until(ExpectedConditions.elementToBeClickable(tagLocator));
         tagLink.click();
         waitUtils.waitForPageLoaded();
         // Явное ожидание изменения URL — гарантирует переход на страницу тега
-        new WebDriverWait(driver, Duration.ofSeconds(10))
-                .until(ExpectedConditions.urlContains("/tag/" + tagName.toLowerCase()));
+        wait.until(ExpectedConditions.urlContains("/tag/" + tagName.toLowerCase()));
         return this;
     }
 
@@ -171,23 +172,27 @@ public class HomePage {
      * @param authorName имя автора
      */
     public void navigateToAuthor(String authorName) {
-        waitUtils.waitForElementVisible(By.cssSelector(".author"));
-        List<WebElement> authorElements = driver.findElements(By.cssSelector(".author"));
-        WebElement authorLink = null;
-        for (WebElement authorEl : authorElements) {
-            if (authorEl.getText().contains(authorName)) {
-                authorLink = authorEl.findElement(By.tagName("a"));
+        // a.author[href*='/author/'] — ссылка автора, содержит имя в тексте
+        By authorLinkLocator = By.cssSelector("a.author[href*='/author/']");
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+        List<WebElement> authorLinks = wait.until(
+                ExpectedConditions.presenceOfAllElementsLocatedBy(authorLinkLocator));
+
+        WebElement targetLink = null;
+        for (WebElement link : authorLinks) {
+            if (link.getText().contains(authorName)) {
+                targetLink = link;
                 break;
             }
         }
-        if (authorLink == null) {
+        if (targetLink == null) {
             throw new RuntimeException("Author not found: " + authorName);
         }
-        String authorUrl = authorLink.getAttribute("href");
+        String authorUrl = targetLink.getAttribute("href");
         if (authorUrl != null && !authorUrl.isEmpty()) {
             driver.get(authorUrl);
         } else {
-            authorLink.click();
+            targetLink.click();
         }
         waitUtils.waitForPageLoaded();
     }

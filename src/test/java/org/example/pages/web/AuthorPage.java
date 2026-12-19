@@ -6,7 +6,10 @@ import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
 import org.openqa.selenium.support.PageFactory;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
 
+import java.time.Duration;
 import java.util.List;
 
 /**
@@ -49,24 +52,27 @@ public class AuthorPage {
      * URL извлекается из ссылки на странице, что гарантирует корректность.
      */
     public AuthorPage goToAuthor(String authorName) {
-        // Находим ссылку автора по имени — используем .author (работает и на главной, и на странице автора)
-        waitUtils.waitForElementVisible(By.cssSelector(".author"));
-        List<WebElement> authorElements = driver.findElements(By.cssSelector(".author"));
-        WebElement authorLink = null;
-        for (WebElement authorEl : authorElements) {
-            if (authorEl.getText().contains(authorName)) {
-                authorLink = authorEl.findElement(By.tagName("a"));
+        // На главной: a.author[href*='/author/'] — ссылка автора содержит имя в тексте
+        By authorLinkLocator = By.cssSelector("a.author[href*='/author/']");
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+        List<WebElement> authorLinks = wait.until(
+                ExpectedConditions.presenceOfAllElementsLocatedBy(authorLinkLocator));
+
+        WebElement targetLink = null;
+        for (WebElement link : authorLinks) {
+            if (link.getText().contains(authorName)) {
+                targetLink = link;
                 break;
             }
         }
-        if (authorLink == null) {
+        if (targetLink == null) {
             throw new RuntimeException("Author not found: " + authorName);
         }
-        String authorUrl = authorLink.getAttribute("href");
+        String authorUrl = targetLink.getAttribute("href");
         if (authorUrl != null && !authorUrl.isEmpty()) {
             driver.get(authorUrl);
         } else {
-            authorLink.click();
+            targetLink.click();
         }
         waitUtils.waitForPageLoaded();
         waitUtils.waitForElementVisible(AUTHOR_TITLE);

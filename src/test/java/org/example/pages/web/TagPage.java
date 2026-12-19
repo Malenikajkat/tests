@@ -36,14 +36,14 @@ public class TagPage {
      * Перейти по ссылке тега.
      */
     public TagPage clickTag(String tagName) {
-        // Теги на quotes.toscrape.com находятся внутри блоков цитат: .quote .tags a.tag
-        By tagLocator = By.cssSelector(".quote .tags a.tag[href*='/tag/" + tagName.toLowerCase() + "']");
-        WebElement tagLink = waitUtils.waitForElementClickable(tagLocator);
+        // Используем облако тегов справа — теги уникальны
+        By tagLocator = By.cssSelector(".tags-box a.tag[href*='/tag/" + tagName.toLowerCase() + "']");
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+        WebElement tagLink = wait.until(ExpectedConditions.elementToBeClickable(tagLocator));
         tagLink.click();
         waitUtils.waitForPageLoaded();
         // Явное ожидание изменения URL — гарантирует переход на страницу тега
-        new WebDriverWait(driver, Duration.ofSeconds(10))
-                .until(ExpectedConditions.urlContains("/tag/" + tagName.toLowerCase()));
+        wait.until(ExpectedConditions.urlContains("/tag/" + tagName.toLowerCase()));
         return this;
     }
 
