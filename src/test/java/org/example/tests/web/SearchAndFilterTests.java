@@ -35,8 +35,9 @@ public class SearchAndFilterTests extends BaseWebTest {
     /**
      * Параметризованный поиск по ключевым словам из DataProvider.
      * Заменяет отдельные тесты testSearchByKeyword и testSearchByKeywordLove.
+     * DISABLED: quotes.toscrape.com не имеет функционала поиска.
      */
-    @Test(priority = 1, dataProvider = "searchKeywords", dataProviderClass = SearchAndFilterTests.class)
+    @Test(enabled = false, priority = 1, dataProvider = "searchKeywords", dataProviderClass = SearchAndFilterTests.class)
     public void testSearchByKeyword(String keyword) {
         goToHomePage();
         SearchPage searchPage = initPage(SearchPage.class);
@@ -52,8 +53,9 @@ public class SearchAndFilterTests extends BaseWebTest {
     /**
      * Тест: Поиск с нажатием Enter.
      * Сценарий: Ввести запрос -> Нажать Enter -> Проверить результаты.
+     * DISABLED: quotes.toscrape.com не имеет функционала поиска.
      */
-    @Test(priority = 2)
+    @Test(enabled = false, priority = 2)
     public void testSearchWithEnterKey() {
         goToHomePage();
         SearchPage searchPage = initPage(SearchPage.class);

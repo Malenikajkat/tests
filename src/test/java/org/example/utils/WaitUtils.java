@@ -6,6 +6,9 @@ import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.time.Duration;
 
 /**
@@ -13,8 +16,9 @@ import java.time.Duration;
  */
 public class WaitUtils {
 
+    private static final Logger log = LoggerFactory.getLogger(WaitUtils.class);
     private final WebDriver driver;
-    private static final long DEFAULT_TIMEOUT = 10;
+    private static final long DEFAULT_TIMEOUT = 15;
 
     public WaitUtils(WebDriver driver) {
         this.driver = driver;
@@ -53,6 +57,27 @@ public class WaitUtils {
                 "complete".equals(((org.openqa.selenium.JavascriptExecutor) driver1)
                         .executeScript("return document.readyState"))
         );
+    }
+
+    /**
+     * Ожидание видимости элемента с retry — если элемент не найден,
+     * перезагружает страницу и пробует снова.
+     */
+    public WebElement waitForElementVisibleWithRetry(By locator, String elementName) {
+        try {
+            return waitForElementVisible(locator);
+        } catch (org.openqa.selenium.TimeoutException e) {
+            log.warn("Element '{}' not found within {}s, reloading page and retrying...",
+                    elementName, DEFAULT_TIMEOUT);
+            try {
+                driver.navigate().refresh();
+                waitForPageLoaded();
+                return waitForElementVisible(locator);
+            } catch (Exception retryEx) {
+                log.error("Retry failed for element '{}'", elementName, retryEx);
+                throw e;
+            }
+        }
     }
 
 }

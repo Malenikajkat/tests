@@ -33,8 +33,9 @@ public class TagPage {
      * Перейти по ссылке тега.
      */
     public TagPage clickTag(String tagName) {
-        waitUtils.waitForElementClickable(By.linkText(tagName));
-        WebElement tagLink = driver.findElement(By.linkText(tagName));
+        // Теги на quotes.toscrape.com находятся внутри блоков цитат: .quote .tags a.tag
+        By tagLocator = By.cssSelector(".quote .tags a.tag[href*='/tag/" + tagName.toLowerCase() + "']");
+        WebElement tagLink = waitUtils.waitForElementClickable(tagLocator);
         tagLink.click();
         waitUtils.waitForPageLoaded();
         return this;

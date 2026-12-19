@@ -8,6 +8,8 @@ import org.example.pages.web.TagPage;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
 import org.testng.Assert;
+import org.testng.annotations.AfterMethod;
+import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
 import java.util.List;
@@ -17,6 +19,21 @@ import java.util.List;
  * Проверяют отображение цитат, авторов, тегов и навигацию.
  */
 public class HomePageTests extends BaseWebTest {
+
+    /**
+     * Переход на главную перед каждым тестом для изоляции.
+     */
+    @BeforeMethod
+    public void goToHomeBeforeMethod() {
+        goToHomePage();
+    }
+
+    @AfterMethod
+    public void goToHomeAfterMethod() {
+        if (driver != null) {
+            goToHomePage();
+        }
+    }
 
     /**
      * Тест 1: Проверка что главная страница загружается и отображает цитаты.

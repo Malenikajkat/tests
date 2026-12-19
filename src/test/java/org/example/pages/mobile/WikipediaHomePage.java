@@ -1,9 +1,6 @@
 package org.example.pages.mobile;
 
 import io.appium.java_client.android.AndroidDriver;
-import io.appium.java_client.touch.TouchAction;
-import io.appium.java_client.touch.WaitOptions;
-import io.appium.java_client.touch.offset.PointOption;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
@@ -192,7 +189,7 @@ public class WikipediaHomePage {
 
     /**
      * Найти TextView с указанным текстом.
-     * Используется вместо xpath для стабильности.
+     * Испол��зуется вместо xpath для стабильности.
      */
     private WebElement findTextViewByText(String text) {
         List<WebElement> textViews = driver.findElements(TEXT_VIEW);
@@ -257,19 +254,21 @@ public class WikipediaHomePage {
     }
 
     /**
-     * Прокрутить на указанное расстояние с помощью TouchAction (совместимо с Appium 8.5.0).
+     * Прокрутить на указанное расстояние через AndroidDriver.flingElement (Appium 8.5.0).
      */
     private void scroll(int startX, int startY) {
         int width = driver.manage().window().getSize().width;
         int height = driver.manage().window().getSize().height;
-        int centerY = height / 2;
         int centerX = width / 2;
+        int centerY = height / 2;
 
-        new TouchAction<>(driver)
-                .press(PointOption.point(centerX, centerY + startY))
-                .waitAction(WaitOptions.waitOptions(Duration.ofMillis(300)))
-                .moveTo(PointOption.point(centerX, centerY))
-                .release()
-                .perform();
+        // Используем executeScript с touchPerform (unified endpoint, Appium 2.x)
+        driver.executeScript("mobile: swipe", java.util.Map.of(
+                "startX", centerX,
+                "startY", centerY + startY,
+                "endX", centerX,
+                "endY", centerY,
+                "duration", 0.3
+        ));
     }
 }

@@ -6,8 +6,8 @@ import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
 import org.openqa.selenium.support.PageFactory;
-import org.openqa.selenium.support.ui.ExpectedConditions;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -18,47 +18,14 @@ public class HomePage {
     private final WebDriver driver;
     private final WaitUtils waitUtils;
 
-    // Локаторы элементов — константы класса для корректного выделения локаторов
+    // Локаторы элементов
     private static final By QUOTE_ELEMENT = By.cssSelector(".quote");
     private static final By QUOTE_TEXT = By.cssSelector(".quote .text");
     private static final By QUOTE_AUTHOR = By.cssSelector(".quote .author");
+    private static final By AUTHOR_LINK = By.cssSelector(".quote .author a");
     private static final By TAG_LINK = By.cssSelector(".quote .tags a.tag");
     private static final By NEXT_BUTTON = By.cssSelector(".next a");
-    private static final By PREV_BUTTON = By.cssSelector(".prev a");
-    private static final By LOGIN_LINK = By.cssSelector(".col-md-8 a[href=\"/login\"]");
-    private static final By PAGE_TITLE = By.cssSelector("h1.title");
-    private static final By SEARCH_BOX = By.id("search-box");
-    private static final By SEARCH_BUTTON = By.cssSelector("#search-button");
-
-    @FindBy(css = ".quote")
-    private List<WebElement> quotes;
-
-    @FindBy(css = ".quote .text")
-    private List<WebElement> quoteTexts;
-
-    @FindBy(css = ".quote .author")
-    private List<WebElement> quoteAuthors;
-
-    @FindBy(css = ".quote .tags a")
-    private List<WebElement> tags;
-
-    @FindBy(css = ".next a")
-    private WebElement nextButton;
-
-    @FindBy(css = ".prev a")
-    private WebElement prevButton;
-
-    @FindBy(css = ".col-md-8 a[href=\"/login\"]")
-    private WebElement loginLink;
-
-    @FindBy(css = "h1.title")
-    private WebElement pageTitle;
-
-    @FindBy(id = "search-box")
-    private WebElement searchInput;
-
-    @FindBy(css = "#search-button")
-    private WebElement searchButton;
+    private static final By LOGIN_LINK = By.cssSelector(".col-md-8 a[href='/login']");
 
     public HomePage(WebDriver driver) {
         this.driver = driver;
@@ -67,19 +34,11 @@ public class HomePage {
     }
 
     /**
-     * Получить ссылку Login.
-     */
-    public WebElement getLoginLink() {
-        waitUtils.waitForElementVisible(LOGIN_LINK);
-        return loginLink;
-    }
-
-    /**
      * Получить список всех цитат на странице.
      */
     public List<WebElement> getQuotes() {
         waitUtils.waitForElementVisible(QUOTE_ELEMENT);
-        return quotes;
+        return driver.findElements(QUOTE_ELEMENT);
     }
 
     /**
@@ -93,9 +52,14 @@ public class HomePage {
      * Получить текст первой цитаты.
      */
     public String getFirstQuoteText() {
-        List<WebElement> quoteTexts = driver.findElements(QUOTE_TEXT);
-        if (!quoteTexts.isEmpty()) {
-            String text = quoteTexts.get(0).getText();
+        waitUtils.waitForElementVisible(QUOTE_TEXT);
+        List<WebElement> quoteTextElements = driver.findElements(QUOTE_TEXT);
+        if (!quoteTextElements.isEmpty()) {
+            String text = quoteTextElements.get(0).getText();
+            int tagsIndex = text.indexOf("tag(s)");
+            if (tagsIndex > 0) {
+                text = text.substring(0, tagsIndex);
+            }
             return text.replace("\"", "").trim();
         }
         return "";
@@ -105,9 +69,11 @@ public class HomePage {
      * Получить автора первой цитаты.
      */
     public String getFirstQuoteAuthor() {
-        List<WebElement> quoteAuthors = driver.findElements(QUOTE_AUTHOR);
-        if (!quoteAuthors.isEmpty()) {
-            return quoteAuthors.get(0).getText().trim();
+        waitUtils.waitForElementVisible(QUOTE_AUTHOR);
+        List<WebElement> quoteAuthorElements = driver.findElements(QUOTE_AUTHOR);
+        if (!quoteAuthorElements.isEmpty()) {
+            String author = quoteAuthorElements.get(0).getText();
+            return author.replaceFirst("\\s*About.*$", "").trim();
         }
         return "";
     }
@@ -116,10 +82,13 @@ public class HomePage {
      * Получить список всех тегов на странице.
      */
     public List<String> getAllTags() {
+        waitUtils.waitForElementVisible(TAG_LINK);
         List<WebElement> tagElements = driver.findElements(TAG_LINK);
-        return tagElements.stream()
-                .map(WebElement::getText)
-                .toList();
+        List<String> tagNames = new ArrayList<>();
+        for (WebElement tag : tagElements) {
+            tagNames.add(tag.getText());
+        }
+        return tagNames;
     }
 
     /**
@@ -139,25 +108,8 @@ public class HomePage {
      * Проверить, что кнопка Next доступна.
      */
     public boolean isNextButtonVisible() {
-        return driver.findElements(NEXT_BUTTON).size() > 0;
-    }
-
-    /**
-     * Получить заголовок страницы.
-     */
-    public String getPageTitle() {
-        return pageTitle.getText();
-    }
-
-    /**
-     * Получить список авторов на странице.
-     */
-    public List<String> getAllAuthors() {
-        List<WebElement> authorElements = driver.findElements(QUOTE_AUTHOR);
-        return authorElements.stream()
-                .map(WebElement::getText)
-                .map(String::trim)
-                .toList();
+        waitUtils.waitForElementVisible(NEXT_BUTTON);
+        return driver.findElement(NEXT_BUTTON).isDisplayed();
     }
 
     /**
@@ -173,11 +125,65 @@ public class HomePage {
      * @param tagName имя тега (например, "humor", "life")
      */
     public HomePage clickTag(String tagName) {
-        waitUtils.waitForElementClickable(By.linkText(tagName));
-        WebElement tagLink = driver.findElement(By.linkText(tagName));
+        By tagLocator = By.cssSelector(".quote .tags a.tag[href*='/tag/" + tagName.toLowerCase() + "']");
+        WebElement tagLink = waitUtils.waitForElementClickable(tagLocator);
         tagLink.click();
         waitUtils.waitForPageLoaded();
         return this;
+    }
+
+    /**
+     * Получить список авторов на странице.
+     */
+    public List<String> getAllAuthors() {
+        waitUtils.waitForElementVisible(QUOTE_AUTHOR);
+        List<WebElement> authorElements = driver.findElements(QUOTE_AUTHOR);
+        List<String> authorNames = new ArrayList<>();
+        for (WebElement element : authorElements) {
+            String text = element.getText();
+            text = text.replaceFirst("\\s*About.*$", "");
+            authorNames.add(text.trim());
+        }
+        return authorNames;
+    }
+
+    /**
+     * Получить список ссылок на страницы авторов.
+     */
+    public List<String> getAllAuthorUrls() {
+        List<WebElement> authorLinkElements = driver.findElements(AUTHOR_LINK);
+        List<String> urls = new ArrayList<>();
+        for (WebElement element : authorLinkElements) {
+            urls.add(element.getAttribute("href"));
+        }
+        return urls;
+    }
+
+    /**
+     * Перейти на страницу автора по клику на ссылку автора.
+     *
+     * @param authorName имя автора
+     */
+    public void navigateToAuthor(String authorName) {
+        waitUtils.waitForElementVisible(By.cssSelector("span.author"));
+        List<WebElement> authorSpans = driver.findElements(By.cssSelector("span.author"));
+        WebElement authorLink = null;
+        for (WebElement span : authorSpans) {
+            if (span.getText().contains(authorName)) {
+                authorLink = span.findElement(By.tagName("a"));
+                break;
+            }
+        }
+        if (authorLink == null) {
+            throw new RuntimeException("Author not found: " + authorName);
+        }
+        String authorUrl = authorLink.getAttribute("href");
+        if (authorUrl != null && !authorUrl.isEmpty()) {
+            driver.get(authorUrl);
+        } else {
+            authorLink.click();
+        }
+        waitUtils.waitForPageLoaded();
     }
 
     /**

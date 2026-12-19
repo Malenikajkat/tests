@@ -47,9 +47,10 @@ public class SearchPage {
      * Выполнить поиск по заданному тексту.
      */
     public SearchPage search(String query) {
-        waitUtils.waitForElementVisible(SEARCH_INPUT);
+        waitUtils.waitForElementVisibleWithRetry(SEARCH_INPUT, "search-box");
         searchInput.clear();
         searchInput.sendKeys(query);
+        waitUtils.waitForElementClickable(SEARCH_BUTTON_LOCATOR);
         searchButton.click();
         waitUtils.waitForPageLoaded();
         return this;
@@ -59,7 +60,7 @@ public class SearchPage {
      * Выполнить поиск по заданному тексту с нажатием Enter.
      */
     public SearchPage searchWithEnter(String query) {
-        waitUtils.waitForElementVisible(SEARCH_INPUT);
+        waitUtils.waitForElementVisibleWithRetry(SEARCH_INPUT, "search-box");
         searchInput.clear();
         searchInput.sendKeys(query, Keys.RETURN);
         waitUtils.waitForPageLoaded();

@@ -14,6 +14,8 @@ import java.util.List;
  */
 public class AuthorPage {
 
+    private static final String BASE_URL = "https://quotes.toscrape.com/";
+
     private final WebDriver driver;
     private final WaitUtils waitUtils;
 
@@ -43,18 +45,42 @@ public class AuthorPage {
     }
 
     /**
-     * Перейти на страницу автора по ссылке.
+     * Перейти на страницу автора по клику на ссылку автора на текущей странице.
+     * URL извлекается из ссылки на странице, что гарантирует корректность.
      */
-    public AuthorPage goToAuthor(String authorLink) {
-        waitUtils.waitForElementClickable(AUTHOR_LINK);
-        List<WebElement> authorLinks = driver.findElements(AUTHOR_LINK);
-        for (WebElement link : authorLinks) {
-            if (link.getAttribute("href").contains(authorLink)) {
-                link.click();
-                waitUtils.waitForPageLoaded();
+    public AuthorPage goToAuthor(String authorName) {
+        // Находим ссылку автора по имени, перебирая span.author
+        waitUtils.waitForElementVisible(By.cssSelector("span.author"));
+        List<WebElement> authorSpans = driver.findElements(By.cssSelector("span.author"));
+        WebElement authorLink = null;
+        for (WebElement span : authorSpans) {
+            if (span.getText().contains(authorName)) {
+                authorLink = span.findElement(By.tagName("a"));
                 break;
             }
         }
+        if (authorLink == null) {
+            throw new RuntimeException("Author not found: " + authorName);
+        }
+        String authorUrl = authorLink.getAttribute("href");
+        if (authorUrl != null && !authorUrl.isEmpty()) {
+            driver.get(authorUrl);
+        } else {
+            authorLink.click();
+        }
+        waitUtils.waitForPageLoaded();
+        waitUtils.waitForElementVisible(AUTHOR_TITLE);
+        return this;
+    }
+
+    /**
+     * Перейти на страницу автора напрямую по URL (fallback).
+     */
+    public AuthorPage goToAuthorByUrl(String authorSlug) {
+        String authorUrl = BASE_URL + "author/" + authorSlug;
+        driver.get(authorUrl);
+        waitUtils.waitForPageLoaded();
+        waitUtils.waitForElementVisible(AUTHOR_TITLE);
         return this;
     }
 
