@@ -49,13 +49,13 @@ public class AuthorPage {
      * URL извлекается из ссылки на странице, что гарантирует корректность.
      */
     public AuthorPage goToAuthor(String authorName) {
-        // Находим ссылку автора по имени, перебирая span.author
-        waitUtils.waitForElementVisible(By.cssSelector("span.author"));
-        List<WebElement> authorSpans = driver.findElements(By.cssSelector("span.author"));
+        // Находим ссылку автора по имени — используем .author (работает и на главной, и на странице автора)
+        waitUtils.waitForElementVisible(By.cssSelector(".author"));
+        List<WebElement> authorElements = driver.findElements(By.cssSelector(".author"));
         WebElement authorLink = null;
-        for (WebElement span : authorSpans) {
-            if (span.getText().contains(authorName)) {
-                authorLink = span.findElement(By.tagName("a"));
+        for (WebElement authorEl : authorElements) {
+            if (authorEl.getText().contains(authorName)) {
+                authorLink = authorEl.findElement(By.tagName("a"));
                 break;
             }
         }

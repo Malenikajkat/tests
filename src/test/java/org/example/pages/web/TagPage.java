@@ -6,7 +6,10 @@ import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
 import org.openqa.selenium.support.PageFactory;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
 
+import java.time.Duration;
 import java.util.List;
 
 /**
@@ -38,6 +41,9 @@ public class TagPage {
         WebElement tagLink = waitUtils.waitForElementClickable(tagLocator);
         tagLink.click();
         waitUtils.waitForPageLoaded();
+        // Явное ожидание изменения URL — гарантирует переход на страницу тега
+        new WebDriverWait(driver, Duration.ofSeconds(10))
+                .until(ExpectedConditions.urlContains("/tag/" + tagName.toLowerCase()));
         return this;
     }
 

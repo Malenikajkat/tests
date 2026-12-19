@@ -6,7 +6,10 @@ import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
 import org.openqa.selenium.support.PageFactory;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -129,6 +132,9 @@ public class HomePage {
         WebElement tagLink = waitUtils.waitForElementClickable(tagLocator);
         tagLink.click();
         waitUtils.waitForPageLoaded();
+        // Явное ожидание изменения URL — гарантирует переход на страницу тега
+        new WebDriverWait(driver, Duration.ofSeconds(10))
+                .until(ExpectedConditions.urlContains("/tag/" + tagName.toLowerCase()));
         return this;
     }
 
@@ -165,12 +171,12 @@ public class HomePage {
      * @param authorName имя автора
      */
     public void navigateToAuthor(String authorName) {
-        waitUtils.waitForElementVisible(By.cssSelector("span.author"));
-        List<WebElement> authorSpans = driver.findElements(By.cssSelector("span.author"));
+        waitUtils.waitForElementVisible(By.cssSelector(".author"));
+        List<WebElement> authorElements = driver.findElements(By.cssSelector(".author"));
         WebElement authorLink = null;
-        for (WebElement span : authorSpans) {
-            if (span.getText().contains(authorName)) {
-                authorLink = span.findElement(By.tagName("a"));
+        for (WebElement authorEl : authorElements) {
+            if (authorEl.getText().contains(authorName)) {
+                authorLink = authorEl.findElement(By.tagName("a"));
                 break;
             }
         }
