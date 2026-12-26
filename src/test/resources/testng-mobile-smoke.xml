@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+
+<suite name="Mobile Smoke Suite" parallel="false" thread-count="1">
+    <test name="Mobile Smoke Tests">
+        <classes>
+            <class name="org.example.tests.mobile.WikipediaTests">
+                <methods>
+                    <include name="testWikipediaHomePageLoads"/>
+                </methods>
+            </class>
+        </classes>
+    </test>
+</suite>

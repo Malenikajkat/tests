@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+
+<!--
+    Все тесты проекта: веб + API + мобильные.
+    Итого: 20 тестовых выполнений (13 @Test-методов веб + 3 API + 10 мобильных методов).
+    - HomePageTests: 4 теста
+    - TagPageTests: 4 теста
+    - FilterTests: 2 метода (4 выполнения через DataProvider)
+    - NavigationTests: 1 метод
+    - QuotesApiTest: 3 теста
+    - WikipediaTests: 10 методов (12 выполнений, 3 из @DataProvider)
+
+    Для запуска только веб + API (без мобильных):
+    mvn test (по умолчанию, testng-web-and-api.xml) — 16 тестов
+-->
+<suite name="All Tests Suite" parallel="false" thread-count="1">
+    <test name="Web Tests">
+        <classes>
+            <!-- Главная страница -->
+            <class name="org.example.tests.web.HomePageTests"/>
+            <!-- Страницы тегов -->
+            <class name="org.example.tests.web.TagPageTests"/>
+            <!-- Фильтрация по тегам -->
+            <class name="org.example.tests.web.FilterTests"/>
+            <!-- Навигация по авторам -->
+            <class name="org.example.tests.web.NavigationTests"/>
+        </classes>
+    </test>
+    <test name="API Tests">
+        <classes>
+            <class name="org.example.tests.api.QuotesApiTest"/>
+        </classes>
+    </test>
+    <test name="Mobile Tests">
+        <classes>
+            <class name="org.example.tests.mobile.WikipediaTests"/>
+        </classes>
+    </test>
+</suite>

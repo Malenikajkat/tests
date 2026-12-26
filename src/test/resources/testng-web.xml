@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+
+<suite name="Web Tests Suite" parallel="false" thread-count="1">
+    <test name="Web Tests">
+        <classes>
+            <!-- Главная страница -->
+            <class name="org.example.tests.web.HomePageTests"/>
+            <!-- Страницы тегов -->
+            <class name="org.example.tests.web.TagPageTests"/>
+            <!-- Фильтрация по тегам -->
+            <class name="org.example.tests.web.FilterTests"/>
+            <!-- Навигация по авторам -->
+            <class name="org.example.tests.web.NavigationTests"/>
+        </classes>
+    </test>
+</suite>
